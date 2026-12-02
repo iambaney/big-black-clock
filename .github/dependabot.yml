@@ -1,0 +1,13 @@
+# Gradle and its plugins are left out on purpose: Flutter supports only certain
+# versions, behind their latest releases, so they move when Flutter does.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly

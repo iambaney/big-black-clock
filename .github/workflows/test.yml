@@ -1,0 +1,16 @@
+# Checks every pull request.
+name: Test
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+      - run: flutter analyze
+      - run: flutter test
