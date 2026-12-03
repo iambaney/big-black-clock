@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'brightness/brightness.dart';
 import 'platform/clock_platform.dart';
+import 'platform/tilt.dart';
 import 'settings/settings.dart';
 
 /// The single state holder: current time, settings, next alarm, battery,
-/// ambient light and the brightness level being applied. Runs only between [start] and
-/// [stop], which follow the app being visible.
+/// ambient light, the brightness level being applied and the phone's tilt.
+/// Runs only between [start] and [stop], which follow the app being visible.
 class ClockController extends ChangeNotifier {
   ClockController({
     required this._platform,
@@ -44,24 +46,43 @@ class ClockController extends ChangeNotifier {
 
   final _ambient = AmbientFilter();
 
+  /// The system's own brightness on the app's scale, when the platform
+  /// reports it.
+  double? _screenLevel;
+
+  final _tilt = TiltFilter();
+
+  /// The orientation the phone is held in, on platforms that report its tilt;
+  /// null otherwise and until the first clear reading.
+  DeviceOrientation? get orientation => _tilt.value;
+
   double _level = 0.5;
 
   /// The brightness level currently applied (it ramps toward [targetLevel]).
   double get level => _level;
   Split get split => splitLevel(_level);
 
-  /// Whether brightness follows the light sensor (auto is on and the device
-  /// has one).
-  bool get autoAvailable => _capabilities.ambientLight;
+  /// Whether brightness can follow the room: by the light sensor, or by the
+  /// system's own automatic brightness.
+  bool get autoAvailable => _capabilities.ambientLight || _capabilities.systemBrightness;
   bool get autoOn => _settings.autoBrightness && autoAvailable;
+
+  /// Auto mode with the system setting the backlight and the app only showing
+  /// its level.
+  bool get _systemAuto => autoOn && _capabilities.systemBrightness;
 
   bool _running = false;
   bool _snapOnNextReading = false;
   Timer? _tick;
   Timer? _ramp;
   Timer? _save;
+
+  /// What was last sent to [ClockPlatform.setBrightness], once [_applied].
   double? _appliedBacklight;
+  bool _applied = false;
   StreamSubscription<double>? _ambientSub;
+  StreamSubscription<double>? _screenSub;
+  StreamSubscription<Tilt>? _tiltSub;
   StreamSubscription<DateTime?>? _alarmSub;
   StreamSubscription<Battery>? _batterySub;
 
@@ -86,6 +107,20 @@ class ClockController extends ChangeNotifier {
       });
     }
     if (_capabilities.ambientLight) _ambientSub = _platform.ambient().listen(_onAmbient);
+    if (_capabilities.systemBrightness) {
+      _screenSub = _platform.screenBrightness().listen((b) {
+        _screenLevel = levelForBacklight(b);
+        if (_systemAuto) _snapToTarget();
+      });
+    }
+    if (_capabilities.tilt) {
+      // Read afresh, since the phone may have been turned while away.
+      _tilt.reset();
+      _tiltSub = _platform.tilt().listen((t) {
+        final before = _tilt.value;
+        if (_tilt.add(t.x, t.y) != before) notifyListeners();
+      });
+    }
     _snapToTarget();
   }
 
@@ -95,12 +130,16 @@ class ClockController extends ChangeNotifier {
     _ramp?.cancel();
     _ramp = null;
     _ambientSub?.cancel();
+    _screenSub?.cancel();
+    _tiltSub?.cancel();
     _alarmSub?.cancel();
     _batterySub?.cancel();
     _ambientSub = null;
+    _screenSub = null;
+    _tiltSub = null;
     _alarmSub = null;
     _batterySub = null;
-    _appliedBacklight = null;
+    _applied = false;
     _flushSave();
   }
 
@@ -162,6 +201,7 @@ class ClockController extends ChangeNotifier {
   /// Null when auto brightness has no reading yet; the system's brightness
   /// stays in charge until one arrives.
   double? _targetLevel() {
+    if (_systemAuto) return _screenLevel;
     if (autoOn) {
       final a = _ambient.value;
       return a == null ? null : autoLevel(a);
@@ -200,8 +240,12 @@ class ClockController extends ChangeNotifier {
 
   void _apply() {
     if (!_running) return;
-    final backlight = split.backlight;
-    if (_appliedBacklight != null && (backlight - _appliedBacklight!).abs() < 0.0005) return;
+    // In system auto mode the backlight is handed back to the system, once.
+    final backlight = _systemAuto ? null : split.backlight;
+    final last = _appliedBacklight;
+    final same = backlight == null || last == null ? backlight == last : (backlight - last).abs() < 0.0005;
+    if (_applied && same) return;
+    _applied = true;
     _appliedBacklight = backlight;
     _platform.setBrightness(backlight);
   }

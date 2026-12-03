@@ -33,6 +33,20 @@ void main() {
     });
   });
 
+  group('levelForBacklight', () {
+    test('undoes splitLevel at and above the knee', () {
+      for (var level = knee; level <= 1; level += 0.05) {
+        expect(levelForBacklight(splitLevel(level).backlight), closeTo(level, 1e-9));
+      }
+      expect(levelForBacklight(1), 1);
+    });
+
+    test('a backlight at or below the floor is the knee, with no scrim', () {
+      expect(levelForBacklight(0), knee);
+      expect(splitLevel(levelForBacklight(0)).scrim, 0);
+    });
+  });
+
   group('auto curve', () {
     // Normalized the way the Android side does it.
     double lux(double l) => math.log(l + 1) / math.log(10001);

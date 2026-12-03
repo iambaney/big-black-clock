@@ -2,6 +2,8 @@
 /// the window backlight and, below [knee], by a black scrim over the face.
 library;
 
+import 'dart:math' as math;
+
 /// Lowest window brightness used. Exactly 0 can switch some backlights off.
 const backlightFloor = 0.004;
 
@@ -22,6 +24,13 @@ Split splitLevel(double level) {
     return (backlight: backlightFloor + (1 - backlightFloor) * t * t, scrim: 0);
   }
   return (backlight: backlightFloor, scrim: maxScrim * (1 - level / knee));
+}
+
+/// The level whose backlight is [backlight]: [splitLevel] in reverse, at and
+/// above the [knee]. Puts a brightness the system chose on the app's scale.
+double levelForBacklight(double backlight) {
+  final t = ((backlight - backlightFloor) / (1 - backlightFloor)).clamp(0.0, 1.0);
+  return knee + (1 - knee) * math.sqrt(t);
 }
 
 /// Auto brightness is a fixed curve over normalized ambient light (see

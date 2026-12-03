@@ -27,10 +27,14 @@ class _ClockAppState extends State<ClockApp> {
 
   ClockController get _controller => widget.controller;
 
+  /// The one orientation allowed, once the phone's tilt has chosen it.
+  DeviceOrientation? _orientation;
+
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _show, onPause: _controller.stop);
+    _controller.addListener(_followTilt);
     _show();
   }
 
@@ -39,8 +43,21 @@ class _ClockAppState extends State<ClockApp> {
     _controller.start();
   }
 
+  /// Allowing only the orientation the phone is held in turns the screen to
+  /// it, even with rotation lock on.
+  void _followTilt() {
+    final o = _controller.orientation;
+    if (o == null || o == _orientation) return;
+    // Flutter asks iOS to turn before it says the new orientation is allowed,
+    // and iOS refuses; allowing both for a moment avoids that.
+    SystemChrome.setPreferredOrientations([?_orientation, o]);
+    SystemChrome.setPreferredOrientations([o]);
+    _orientation = o;
+  }
+
   @override
   void dispose() {
+    _controller.removeListener(_followTilt);
     _lifecycle.dispose();
     super.dispose();
   }

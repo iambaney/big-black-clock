@@ -50,6 +50,12 @@ class _FakePlatform implements ClockPlatform {
   Stream<Battery> battery() => Stream.value(_battery);
 
   @override
+  Stream<double> screenBrightness() => const Stream.empty();
+
+  @override
+  Stream<Tilt> tilt() => const Stream.empty();
+
+  @override
   Future<void> setBrightness(double? level) async {}
 
   @override

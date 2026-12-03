@@ -1,25 +1,44 @@
 import 'package:flutter/services.dart';
 
-/// What the current platform can do. iOS (no native side written yet)
-/// reports nothing available, and the app treats that as an ordinary state.
+/// What the current platform can do. A platform with no native side reports
+/// nothing available, and the app treats that as an ordinary state.
 class Capabilities {
-  const Capabilities({this.ambientLight = false, this.nextAlarm = false, this.battery = false});
+  const Capabilities({
+    this.ambientLight = false,
+    this.nextAlarm = false,
+    this.battery = false,
+    this.systemBrightness = false,
+    this.tilt = false,
+  });
 
   final bool ambientLight;
   final bool nextAlarm;
   final bool battery;
+
+  /// The system's own automatic brightness follows the room and the app can
+  /// read the result (iOS, which gives apps no light reading).
+  final bool systemBrightness;
+
+  /// The accelerometer can tell which way up the phone is, so the clock can
+  /// follow it even with rotation lock on (iOS; on Android the activity
+  /// already does).
+  final bool tilt;
 }
 
 /// Battery charge in percent, and whether a charger is connected.
 typedef Battery = ({int percent, bool charging});
+
+/// Gravity along the phone's own x (right edge) and y (top edge) axes, in g.
+/// Upright in portrait it reads about (0, -1); lying flat, about (0, 0).
+typedef Tilt = ({double x, double y});
 
 /// Everything the clock needs from the operating system.
 abstract interface class ClockPlatform {
   Future<Capabilities> capabilities();
 
   /// Ambient light normalized to 0..1 on a log scale (0 is darkness, 1 is
-  /// daylight). The platform does the normalizing, because iOS would derive
-  /// it from something other than lux.
+  /// daylight). The platform does the normalizing, so the curve does not
+  /// depend on one sensor's units.
   Stream<double> ambient();
 
   /// The next alarm clock set on the device, re-sent whenever it changes;
@@ -30,7 +49,14 @@ abstract interface class ClockPlatform {
   /// charger changes.
   Stream<Battery> battery();
 
-  /// Sets this app's window brightness, 0..1; null hands control back to the
+  /// The screen's brightness, 0..1, as the system's automatic brightness
+  /// leaves it: sent at once and again whenever it changes.
+  Stream<double> screenBrightness();
+
+  /// The accelerometer, a few readings a second.
+  Stream<Tilt> tilt();
+
+  /// Sets this app's brightness, 0..1; null hands control back to the
   /// system.
   Future<void> setBrightness(double? level);
 
@@ -48,13 +74,16 @@ abstract interface class ClockPlatform {
 }
 
 /// [ClockPlatform] over the channels implemented in
-/// android/app/src/main/kotlin/zip/iambaney/bigblackclock/ClockBridge.kt.
+/// android/app/src/main/kotlin/zip/iambaney/bigblackclock/ClockBridge.kt and
+/// ios/Runner/ClockBridge.swift.
 class ChannelClockPlatform implements ClockPlatform {
   static const _prefix = 'zip.iambaney.bigblackclock';
   static const _methods = MethodChannel('$_prefix/platform');
   static const _ambient = EventChannel('$_prefix/ambient');
   static const _alarm = EventChannel('$_prefix/alarm');
   static const _battery = EventChannel('$_prefix/battery');
+  static const _screen = EventChannel('$_prefix/screen');
+  static const _tilt = EventChannel('$_prefix/tilt');
 
   @override
   Future<Capabilities> capabilities() async {
@@ -64,6 +93,8 @@ class ChannelClockPlatform implements ClockPlatform {
         ambientLight: caps['ambientLight'] ?? false,
         nextAlarm: caps['nextAlarm'] ?? false,
         battery: caps['battery'] ?? false,
+        systemBrightness: caps['systemBrightness'] ?? false,
+        tilt: caps['tilt'] ?? false,
       );
     } on MissingPluginException {
       return const Capabilities();
@@ -82,6 +113,15 @@ class ChannelClockPlatform implements ClockPlatform {
   Stream<Battery> battery() => _battery.receiveBroadcastStream().map((v) {
         final m = v as Map;
         return (percent: m['percent'] as int, charging: m['charging'] as bool);
+      });
+
+  @override
+  Stream<double> screenBrightness() => _screen.receiveBroadcastStream().map((v) => (v as num).toDouble());
+
+  @override
+  Stream<Tilt> tilt() => _tilt.receiveBroadcastStream().map((v) {
+        final g = v as List;
+        return (x: (g[0] as num).toDouble(), y: (g[1] as num).toDouble());
       });
 
   @override
