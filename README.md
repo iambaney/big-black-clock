@@ -1,4 +1,4 @@
-<img width="1920" height="1080" alt="1" src="https://github.com/user-attachments/assets/93f089f2-84ef-4e55-80e6-1d96c31e2319" />
+<img width="1920" height="1080" alt="Huge red seven-segment digits reading 22:47 on black, with the date, next alarm and a charging battery below." src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" />
 
 # Big Black Clock
 
