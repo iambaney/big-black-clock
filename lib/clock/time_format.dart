@@ -59,12 +59,13 @@ String timeLabel(DateTime t, {required bool use24h}) {
 /// On Saturday evening, an alarm for 8:00 on Monday is +1 (Sunday's 8:00
 /// comes first).
 int alarmExtraDays(DateTime alarm, DateTime now) {
-  int secondOfDay(DateTime t) => t.hour * 3600 + t.minute * 60 + t.second;
+  // To the millisecond: a snoozed alarm can fall within the current second.
+  int msOfDay(DateTime t) => ((t.hour * 60 + t.minute) * 60 + t.second) * 1000 + t.millisecond;
   // Whole calendar days, counted in UTC so a daylight-saving change in
   // between does not produce a fractional day.
   final today = DateTime.utc(now.year, now.month, now.day);
   final alarmDay = DateTime.utc(alarm.year, alarm.month, alarm.day);
-  final firstDay = secondOfDay(alarm) > secondOfDay(now) ? today : today.add(const Duration(days: 1));
+  final firstDay = msOfDay(alarm) > msOfDay(now) ? today : today.add(const Duration(days: 1));
   return alarmDay.difference(firstDay).inDays;
 }
 

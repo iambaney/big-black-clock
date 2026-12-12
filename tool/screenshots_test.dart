@@ -109,11 +109,12 @@ class _FakePlatform implements ClockPlatform {
   @override
   Future<void> setBrightness(double? level) async {}
 
+  /// No version line, so the screenshots do not go out of date.
   @override
-  Future<String?> appVersion() async => '1.0.0';
+  Future<String?> appVersion() async => null;
 
   @override
-  Future<bool> openUrl(String url) async => false;
+  Future<void> openUrl(String url) async {}
 
   @override
   Future<String?> loadSettings() async => null;

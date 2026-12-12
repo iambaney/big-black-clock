@@ -5,11 +5,9 @@ import 'package:flutter/services.dart';
 /// Turns accelerometer readings (see ClockPlatform.tilt) into the orientation
 /// to show, so the clock follows the phone with rotation lock on.
 class TiltFilter {
-  TiltFilter({this.steady = 2});
-
   /// Readings in a row that must agree before the orientation changes, so a
   /// knock on the nightstand does not turn the clock.
-  final int steady;
+  static const _steady = 2;
 
   DeviceOrientation? _value;
   DeviceOrientation? _pending;
@@ -31,7 +29,7 @@ class TiltFilter {
       _pending = seen;
       _seen = 0;
     }
-    if (++_seen >= steady) {
+    if (++_seen >= _steady) {
       _value = seen;
       _pending = null;
     }

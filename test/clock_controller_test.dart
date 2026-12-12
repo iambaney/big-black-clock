@@ -21,8 +21,14 @@ class _FakePlatform implements ClockPlatform {
   @override
   Future<Capabilities> capabilities() async => _capabilities;
 
+  /// How many times the light sensor has been listened to.
+  var ambientListens = 0;
+
   @override
-  Stream<double> ambient() => ambientReadings.stream;
+  Stream<double> ambient() {
+    ambientListens++;
+    return ambientReadings.stream;
+  }
 
   @override
   Stream<double> screenBrightness() => screenReadings.stream;
@@ -43,7 +49,7 @@ class _FakePlatform implements ClockPlatform {
   Future<String?> appVersion() async => null;
 
   @override
-  Future<bool> openUrl(String url) async => false;
+  Future<void> openUrl(String url) async {}
 
   @override
   Future<String?> loadSettings() async => null;
@@ -114,6 +120,16 @@ void main() {
     p.tiltReadings.add((x: 0, y: -1));
     await tester.pump();
     expect(c.orientation, DeviceOrientation.portraitUp);
+    c.dispose();
+  });
+
+  testWidgets('a pause and resume while starting leaves one set of listeners', (tester) async {
+    final p = _FakePlatform(const Capabilities(ambientLight: true));
+    final c = ClockController(platform: p, settings: const Settings());
+    final first = c.start();
+    c.stop();
+    await Future.wait([first, c.start()]);
+    expect(p.ambientListens, 1);
     c.dispose();
   });
 }

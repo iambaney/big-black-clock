@@ -72,6 +72,10 @@ class ClockController extends ChangeNotifier {
   bool get _systemAuto => autoOn && _capabilities.systemBrightness;
 
   bool _running = false;
+
+  /// Counts calls to [start], so one still waiting on the platform can tell
+  /// that a stop and a newer start came in meanwhile.
+  int _starts = 0;
   bool _snapOnNextReading = false;
   Timer? _tick;
   Timer? _ramp;
@@ -89,9 +93,10 @@ class ClockController extends ChangeNotifier {
   Future<void> start() async {
     if (_running) return;
     _running = true;
+    final start = ++_starts;
     _capabilities = await _platform.capabilities();
     _appVersion ??= await _platform.appVersion();
-    if (!_running) return;
+    if (!_running || start != _starts) return;
     _tickNow();
     _snapOnNextReading = true;
     if (_capabilities.nextAlarm) {
@@ -224,7 +229,12 @@ class ClockController extends ChangeNotifier {
     if (!_running || _ramp != null) return;
     _ramp = Timer.periodic(const Duration(milliseconds: 33), (_) {
       final target = _targetLevel();
-      if (target == null) return;
+      // No reading yet; the first one snaps or ramps on its own.
+      if (target == null) {
+        _ramp?.cancel();
+        _ramp = null;
+        return;
+      }
       final d = target - _level;
       if (d.abs() < 0.003) {
         _level = target;

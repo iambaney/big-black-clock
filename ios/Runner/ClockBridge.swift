@@ -39,8 +39,8 @@ class ClockBridge {
           result(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString"))
         case "openUrl":
           // Safari fetches the page; this app has no networking code.
-          guard let url = URL(string: call.arguments as? String ?? "") else { return result(false) }
-          UIApplication.shared.open(url) { result($0) }
+          if let url = URL(string: call.arguments as? String ?? "") { UIApplication.shared.open(url) }
+          result(nil)
         // The Dart side encodes the settings as one JSON string.
         case "loadSettings":
           result(self.defaults.string(forKey: "settings"))

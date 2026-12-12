@@ -33,7 +33,7 @@ flutter build apk --release --target-platform android-arm64
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-With `android/key.properties` in place (see [Release on Google Play](#release-on-google-play)), release builds are signed with the upload key and debug builds with Android's debug key. Android will not install one over the other, so switching between them takes `adb uninstall zip.iambaney.bigblackclock` first, which erases the settings and the grants below. Avoid `--split-per-abi` too: it raises the version code to 2001, which blocks installing a debug build over it even with the same key.
+With `android/key.properties` in place (see [Release on Google Play](#release-on-google-play)), release builds are signed with the upload key and debug builds with Android's debug key. Android will not install one over the other, so switching between them takes `adb uninstall zip.iambaney.bigblackclock` first, which erases the settings and the grants below. Avoid `--split-per-abi` too: it adds 2000 to the version code, which blocks installing a debug build over it even with the same key.
 
 ## Accurate next alarm (optional, one time)
 
@@ -57,7 +57,7 @@ Swift, storyboard or `Info.plist` changes need a fresh `flutter run`.
 
 ## Release on Google Play
 
-1. Raise the version in `pubspec.yaml`. It reads `name+build`, for example `1.0.0+1`. Google Play needs a higher build number for every upload, so raise both together: `1.0.1+2`, then `1.1.0+3`, and so on. Put the release notes in `fastlane/metadata/android/en-US/changelogs/<build>.txt`.
+1. Raise the version in `pubspec.yaml`. It reads `name+build`, for example `1.0.0+1`. Google Play needs a higher build number for every upload, so raise both together: `1.0.1+2`, then `1.1.0+3`, and so on.
 2. Run `flutter build appbundle` and upload `build/app/outputs/bundle/release/app-release.aab`.
 
 Release builds are signed with the upload key named in `android/key.properties`, which git ignores:
