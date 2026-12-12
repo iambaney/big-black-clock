@@ -56,12 +56,6 @@ kotlin {
     }
 }
 
-dependencies {
-    // WindowCompat.enableEdgeToEdge, which Google Play asks for. Flutter's
-    // embedding brings an older androidx.core without it.
-    implementation("androidx.core:core:1.17.0")
-}
-
 flutter {
     source = "../.."
 }
