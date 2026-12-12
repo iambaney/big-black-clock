@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- For the GitHub Actions build (.github/workflows/build.yml), which signs
+     with the App Store profile from its secrets instead of the project's
+     automatic signing. The profile is named, not given by UUID, so a renewed
+     profile with the same name needs no change here. -->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>teamID</key>
+	<string>235LXLT5C5</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Apple Distribution</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>zip.iambaney.bigblackclock</key>
+		<string>Big Black Clock App Store</string>
+	</dict>
+	<!-- The version and build number come from pubspec.yaml. -->
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+</dict>
+</plist>

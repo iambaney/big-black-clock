@@ -79,6 +79,13 @@ Keep the keystore and its password backed up somewhere other than this machine. 
 
 The listing text and screenshots are in `fastlane/metadata/ios/en-US/`.
 
+## Build in GitHub Actions
+
+Either store's upload can also be built by the Build workflow (Actions > Build > Run workflow), from the branch it runs on. The run keeps the bundle or IPA, named after the version, and its debug symbols; uploading to the store stays manual. Its signing comes from repository secrets:
+
+- Android: `UPLOAD_KEYSTORE` (the upload keystore, base64) and `UPLOAD_PASSWORD`.
+- iOS: `IOS_DISTRIBUTION_P12` (an Apple Distribution certificate with its key, exported from Xcode as a `.p12`, base64), `IOS_DISTRIBUTION_PASSWORD` (the `.p12`'s password) and `IOS_PROFILE` (an App Store provisioning profile named "Big Black Clock App Store", base64). `ios/ExportOptions.plist` refers to the profile by that name. The certificate and profile expire after a year: make new ones, give the profile the same name, and replace the three secrets. Local builds keep Xcode's automatic signing.
+
 ## Icons, store graphics and screenshots
 
 Every image is drawn from the face's own seven-segment geometry: the launcher icon, the iOS app icons, the Play icon and feature graphics, the App Store header and search images, and both stores' screenshots. To regenerate them (needs Python 3 with Pillow, and a Mac for the iPhone screenshots' system font):
