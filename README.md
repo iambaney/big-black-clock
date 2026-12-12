@@ -4,7 +4,7 @@
 
 A huge, quiet desk and nightstand clock for Android and iPhone. Seven-segment digits in your own colors, brightness that follows the room, and the date, next alarm and battery under the time. One small settings panel; no ads, no accounts and no internet access.
 
-Built with Flutter and no packages beyond the SDK. Everything platform-specific (light sensor, brightness, next alarm, battery, tilt, settings storage, opening the privacy policy) is one Kotlin file and one Swift file behind a platform channel. iOS gives apps neither a light reading nor the alarms, so on iPhone brightness follows iOS's own Auto-Brightness (Settings > Accessibility > Display & Text Size; with it off, auto brightness stays put) and the next alarm is not shown. In exchange, the iPhone clock follows the phone's tilt even with rotation lock on, as Android's does.
+Built with Flutter and no packages beyond the SDK. Everything platform-specific (light sensor, brightness, next alarm, battery, tilt, settings storage, opening the privacy policy) is one Kotlin file and one Swift file behind a platform channel. iOS gives apps neither a light reading nor the alarms, so on iPhone brightness follows iOS's own Auto-Brightness (Settings > Accessibility > Display & Text Size; with it off, auto brightness stays put) and the next alarm is not shown. As on Android, the iPhone clock follows the phone's tilt even with rotation lock on.
 
 ## Layout
 
@@ -57,7 +57,7 @@ Swift, storyboard or `Info.plist` changes need a fresh `flutter run`.
 
 ## Release on Google Play
 
-1. Raise the version in `pubspec.yaml`. It reads `name+build`, for example `1.0.0+1`. Google Play needs a higher build number for every upload, so raise both together: `1.0.1+2`, then `1.1.0+3`, and so on.
+1. Raise the version in `pubspec.yaml`, which reads `name+build` (`1.2.0+5`). Every upload needs a higher build number, so raise both together.
 2. Run `flutter build appbundle` and upload `build/app/outputs/bundle/release/app-release.aab`.
 
 Release builds are signed with the upload key named in `android/key.properties`, which git ignores:
@@ -95,7 +95,7 @@ flutter test tool/screenshots_test.dart   # only to redo the screenshots
 python3 tool/graphics.py
 ```
 
-The screenshots are rendered from the app's real widgets with a fixed time, alarm and battery, as each platform draws them: the iPhone ones at the App Store's 6.9-inch size, with no alarm and the iPhone's safe areas. They use 24-hour time, because the test environment cannot draw the face's AM/PM in the phone's own font.
+The screenshots are rendered from the app's real widgets, with a fixed time, alarm and battery, at the size each store asks for.
 
 ## Test
 

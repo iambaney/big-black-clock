@@ -96,9 +96,6 @@ class _ClockAppState extends State<ClockApp> {
                 color: s.backgroundColor.toColor(),
                 child: SafeArea(
                   minimum: EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical),
-                  // In portrait the face sits where the user puts it, by
-                  // default in the top third, above a dock and clear of the
-                  // settings panel.
                   child: Align(
                     alignment: portrait ? Alignment(0, s.portraitPosition * 2 - 1) : Alignment.center,
                     child: Transform.translate(

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/painting.dart';
 
-/// The nine settings, plus the manual level behind setting 3.
 class Settings {
   const Settings({
     this.clockColor = const HSVColor.fromAHSV(1, 0, 1, 1),
@@ -28,7 +27,8 @@ class Settings {
   final double manualLevel;
 
   /// Where the face sits in portrait, as a share of the free space above it:
-  /// 0 at the top, 1 at the bottom. The default puts it in the top third.
+  /// 0 at the top, 1 at the bottom. The default puts it in the top third,
+  /// above a dock and clear of the settings panel.
   final double portraitPosition;
 
   /// Null until the user picks; until then the system's 24-hour setting applies.

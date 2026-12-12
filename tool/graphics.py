@@ -1,7 +1,5 @@
 """Draws the app's generated images from the clock's own seven-segment
-geometry (lib/clock/seven_segment.dart and lib/clock/face_layout.dart: digit
-width 0.5, gap 0.1, stroke 0.12, colon 0.28, all in digit heights), so every
-icon looks exactly like the face:
+geometry, so every icon looks exactly like the face:
 
   android/app/src/main/res/drawable/ic_launcher_foreground.xml
       the launcher icon's foreground, a vector on the 108dp adaptive canvas
@@ -40,6 +38,8 @@ SUPERSAMPLE = 4
 CANVAS = 108.0  # adaptive icon canvas, dp
 BLOCK_WIDTH = 63.0  # the time's width on it; launchers show the middle 72dp
 
+# In digit heights. A copy of Units in lib/clock/face_layout.dart and of
+# paintDigit in lib/clock/seven_segment.dart: change them together.
 DIGIT_W, DIGIT_GAP, STROKE, COLON_W = 0.5, 0.1, 0.12, 0.28
 SEGMENTS = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
 

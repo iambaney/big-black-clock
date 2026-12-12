@@ -25,7 +25,8 @@ class Capabilities {
   final bool tilt;
 }
 
-/// Battery charge in percent, and whether a charger is connected.
+/// `charging` means a charger is connected, even when the battery is full or
+/// held below full to protect it, as the status bar's bolt shows it.
 typedef Battery = ({int percent, bool charging});
 
 /// Gravity along the phone's own x (right edge) and y (top edge) axes, in g.

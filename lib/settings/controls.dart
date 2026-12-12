@@ -21,7 +21,6 @@ double contrastRatio(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
-/// An on/off pill.
 class Toggle extends StatelessWidget {
   const Toggle({super.key, required this.value, required this.fg, required this.bg});
 
@@ -67,7 +66,6 @@ class TrackSlider extends StatelessWidget {
   /// Null makes the slider a read-only meter, drawn faded.
   final ValueChanged<double>? onChanged;
 
-  /// Colors spread evenly along the track.
   final List<Color> track;
   final Color thumb;
   final Color ring;
@@ -129,7 +127,6 @@ class _TrackPainter extends CustomPainter {
       old.value != value || old.thumb != thumb || old.ring != ring || !listEquals(old.track, track);
 }
 
-/// Hue, saturation and value sliders for one color.
 class HsvEditor extends StatelessWidget {
   const HsvEditor({super.key, required this.color, required this.onChanged, required this.ring});
 

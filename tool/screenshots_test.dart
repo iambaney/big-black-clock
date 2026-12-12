@@ -205,7 +205,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  // Monday night; the alarm is Tuesday morning. iOS shows no alarm.
+  // Monday night; the alarm is Tuesday morning. iOS shows no alarm. Every
+  // shot is in 24-hour time: the face paints AM/PM itself, out of reach of
+  // _useFont.
   final monday = DateTime(2026, 11, 16, 22, 47);
   final tuesday = DateTime(2026, 11, 17, 6, 30);
 
@@ -219,7 +221,6 @@ void main() {
             settings: const Settings(use24h: true));
       }, variant: variant);
 
-      // 24-hour: the face paints AM/PM itself, out of reach of _useFont.
       testWidgets('2 portrait, amber, alarm days away', (tester) async {
         await shoot(tester, phone, '2', landscape: false, now: DateTime(2026, 11, 20, 23, 18),
             alarm: DateTime(2026, 11, 23, 7, 0), battery: (percent: 64, charging: true),
