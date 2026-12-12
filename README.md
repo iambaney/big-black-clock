@@ -58,7 +58,7 @@ Swift, storyboard or `Info.plist` changes need a fresh `flutter run`.
 ## Release on Google Play
 
 1. Raise the version in `pubspec.yaml`. It reads `name+build`, for example `1.0.0+1`. Google Play needs a higher build number for every upload, so raise both together: `1.0.1+2`, then `1.1.0+3`, and so on. Put the release notes in `fastlane/metadata/android/en-US/changelogs/<build>.txt`.
-2. Run `flutter build appbundle --split-debug-info=build/symbols` and upload `build/app/outputs/bundle/release/app-release.aab`. Splitting out the debug symbols makes the app about 0.3 MB smaller; Dart stack traces then need `flutter symbolize` with that build's symbols.
+2. Run `flutter build appbundle` and upload `build/app/outputs/bundle/release/app-release.aab`.
 
 Release builds are signed with the upload key named in `android/key.properties`, which git ignores:
 
@@ -74,14 +74,14 @@ Keep the keystore and its password backed up somewhere other than this machine. 
 ## Release on the App Store
 
 1. Raise the version in `pubspec.yaml` as for Google Play; both stores share it.
-2. Run `flutter build ipa --release --split-debug-info=build/symbols`. Xcode signs it with the team set in the Xcode project.
+2. Run `flutter build ipa --release`. Xcode signs it with the team set in the Xcode project.
 3. Upload `build/ios/ipa/*.ipa` with Apple's Transporter app, or from Xcode's Organizer. It appears in TestFlight after processing; `Info.plist` already answers the export-compliance question (no non-exempt encryption).
 
 The listing text and screenshots are in `fastlane/metadata/ios/en-US/`.
 
 ## Build in GitHub Actions
 
-Either store's upload can also be built by the Build workflow (Actions > Build > Run workflow), from the branch it runs on. The run keeps the bundle or IPA, named after the version, and its debug symbols; uploading to the store stays manual. Its signing comes from repository secrets:
+Either store's upload can also be built by the Build workflow (Actions > Build > Run workflow), from the branch it runs on. The run keeps the bundle or IPA, named after the version; uploading to the store stays manual. Its signing comes from repository secrets:
 
 - Android: `UPLOAD_KEYSTORE` (the upload keystore, base64) and `UPLOAD_PASSWORD`.
 - iOS: `IOS_DISTRIBUTION_P12` (an Apple Distribution certificate with its key, exported from Xcode as a `.p12`, base64), `IOS_DISTRIBUTION_PASSWORD` (the `.p12`'s password) and `IOS_PROFILE` (an App Store provisioning profile named "Big Black Clock App Store", base64). `ios/ExportOptions.plist` refers to the profile by that name. The certificate and profile expire after a year: make new ones, give the profile the same name, and replace the three secrets. Local builds keep Xcode's automatic signing.

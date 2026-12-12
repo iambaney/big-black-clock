@@ -37,7 +37,7 @@ jobs:
           EOF
 
       - name: Build
-        run: flutter build appbundle --split-debug-info=build/symbols
+        run: flutter build appbundle
 
       - name: Name it after the version
         id: name
@@ -50,13 +50,6 @@ jobs:
         with:
           path: bigblackclock-${{ steps.name.outputs.version }}.aab
           archive: false
-          if-no-files-found: error
-
-      # For reading Dart stack traces, with flutter symbolize.
-      - uses: actions/upload-artifact@v7
-        with:
-          name: symbols-${{ steps.name.outputs.version }}
-          path: build/symbols
           if-no-files-found: error
 
   # The signed IPA to upload to App Store Connect with Transporter.
@@ -101,7 +94,7 @@ jobs:
           FLUTTER_XCODE_CODE_SIGN_STYLE: Manual
           FLUTTER_XCODE_CODE_SIGN_IDENTITY: Apple Distribution
           FLUTTER_XCODE_PROVISIONING_PROFILE_SPECIFIER: Big Black Clock App Store
-        run: flutter build ipa --split-debug-info=build/symbols --export-options-plist=ios/ExportOptions.plist
+        run: flutter build ipa --export-options-plist=ios/ExportOptions.plist
 
       # Flutter reports success when only the IPA export fails, so a missing
       # IPA fails here instead.
@@ -116,10 +109,4 @@ jobs:
         with:
           path: bigblackclock-${{ steps.name.outputs.version }}.ipa
           archive: false
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: symbols-ios-${{ steps.name.outputs.version }}
-          path: build/symbols
           if-no-files-found: error
