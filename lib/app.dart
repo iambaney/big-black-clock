@@ -120,6 +120,9 @@ class _ClockAppState extends State<ClockApp> {
                 ),
               ),
             ),
+            // Under the panel, which stays at the backlight's floor so it can
+            // still be read to turn the brightness back up.
+            IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, c.split.scrim))),
             Positioned(
               left: 0,
               right: 0,
@@ -134,7 +137,6 @@ class _ClockAppState extends State<ClockApp> {
                 ),
               ),
             ),
-            IgnorePointer(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, c.split.scrim))),
           ]);
         },
       ),
