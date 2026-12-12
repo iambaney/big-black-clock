@@ -52,10 +52,9 @@ double autoLevel(double ambient) {
 /// wobbles (including the screen's own glow reflecting into the sensor) do
 /// not move the brightness.
 class AmbientFilter {
-  AmbientFilter({this.smoothing = 0.3, this.hysteresis = 0.04});
+  static const _smoothing = 0.3;
+  static const _hysteresis = 0.04;
 
-  final double smoothing;
-  final double hysteresis;
   double? _filtered;
   double? _output;
 
@@ -63,9 +62,9 @@ class AmbientFilter {
 
   /// Feeds one reading and returns the value to use.
   double add(double reading) {
-    final f = _filtered == null ? reading : _filtered! + (reading - _filtered!) * smoothing;
+    final f = _filtered == null ? reading : _filtered! + (reading - _filtered!) * _smoothing;
     _filtered = f;
-    if (_output == null || (f - _output!).abs() >= hysteresis) _output = f;
+    if (_output == null || (f - _output!).abs() >= _hysteresis) _output = f;
     return _output!;
   }
 

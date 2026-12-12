@@ -126,9 +126,12 @@ class TimePainter extends CustomPainter {
     final room = layout.digitHeight * Units.periodWidth;
     if (painter.width > room) {
       fontSize *= room / painter.width;
+      painter.dispose();
       painter = text();
     }
-    painter.paint(canvas, at);
+    painter
+      ..paint(canvas, at)
+      ..dispose();
   }
 
   @override

@@ -8,8 +8,8 @@ import 'controls.dart';
 /// Published from PRIVACY.md at the repo root.
 const privacyPolicyUrl = 'https://github.com/iambaney/big-black-clock/blob/main/PRIVACY.md';
 
-/// The nine-item panel, plus a button that closes the app and a line with the
-/// privacy policy and version. Every change is applied as it happens.
+/// The settings, a Close button on Android, and the privacy policy link and
+/// version. Every change applies as it happens.
 class SettingsPanel extends StatefulWidget {
   const SettingsPanel({super.key, required this.controller, required this.use24h});
 
@@ -74,7 +74,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
       ]);
     }
 
-    // With auto on, the slider is a meter showing the level the light sensor
+    // With auto on, the slider is a meter showing the level auto brightness
     // has chosen; with auto off, it sets the level.
     final brightness = SizedBox(
       height: 44,
@@ -101,7 +101,6 @@ class _SettingsPanelState extends State<SettingsPanel> {
       ]),
     );
 
-    // Only portrait has room to move the face; landscape fills the screen.
     void positioning(bool on) => setState(() => _positioning = on);
     final position = Listener(
       onPointerDown: (_) => positioning(true),
@@ -130,6 +129,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
       color('Clock color', 0, s.clockColor, (v) => set(s.copyWith(clockColor: v))),
       color('Background color', 1, s.backgroundColor, (v) => set(s.copyWith(backgroundColor: v))),
       brightness,
+      // In landscape the face fills the screen, leaving no room to move it.
       if (portrait) position,
     ];
     final toggleRows = [

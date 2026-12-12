@@ -123,7 +123,6 @@ class ClockFace extends StatelessWidget {
   }
 }
 
-/// A small alarm bell.
 class BellPainter extends CustomPainter {
   const BellPainter(this.color);
 
@@ -207,7 +206,6 @@ class BatteryPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// A lightning bolt filling [r].
   static Path _bolt(Rect r) {
     Offset p(double x, double y) => Offset(r.left + r.width * x, r.top + r.height * y);
     return Path()..addPolygon([p(0.62, 0), p(0.05, 0.58), p(0.45, 0.58), p(0.35, 1), p(0.95, 0.4), p(0.55, 0.4)], true);

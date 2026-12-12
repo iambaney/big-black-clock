@@ -31,9 +31,9 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /**
- * The Android side of lib/platform/clock_platform.dart. The only permission
- * it uses is the optional DUMP grant described at [nextRealAlarm]; the
- * battery broadcast needs none.
+ * The Android side of lib/platform/clock_platform.dart. The only permissions
+ * it uses are the optional DUMP and usage-access grants described at
+ * [nextRealAlarm]; the battery broadcast needs none.
  */
 class ClockBridge(private val activity: Activity, messenger: BinaryMessenger) {
     private val sensors = activity.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -69,13 +69,12 @@ class ClockBridge(private val activity: Activity, messenger: BinaryMessenger) {
                 }
                 "openUrl" -> {
                     // The browser fetches the page; this app still has no internet access.
-                    val opened = try {
+                    try {
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(call.arguments as String)))
-                        true
                     } catch (e: ActivityNotFoundException) {
-                        false
+                        // No browser: the link does nothing.
                     }
-                    result.success(opened)
+                    result.success(null)
                 }
                 // The Dart side encodes the settings as one JSON string.
                 "loadSettings" -> result.success(prefs.getString("settings", null))

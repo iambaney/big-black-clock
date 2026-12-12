@@ -79,12 +79,14 @@ class _ClockAppState extends State<ClockApp> {
               ? alarmLabel(next, c.now, use24h: use24h)
               : null;
           final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
-          // Just enough margin that the burn-in drift stays on screen. In
-          // portrait the top and bottom match, so a camera cutout does not
-          // push the centered face below the middle of the screen.
+          // Just enough margin that the burn-in drift stays on screen. The two
+          // ends of the screen's long side match (top and bottom in portrait,
+          // left and right in landscape), so a camera cutout at one end does
+          // not push the centered face off the middle of the screen.
           const margin = burnInRadius + 1;
           final inset = MediaQuery.paddingOf(context);
           final vertical = portrait ? math.max(margin, math.max(inset.top, inset.bottom)) : margin;
+          final horizontal = portrait ? margin : math.max(margin, math.max(inset.left, inset.right));
 
           return Stack(fit: StackFit.expand, children: [
             GestureDetector(
@@ -93,10 +95,7 @@ class _ClockAppState extends State<ClockApp> {
               child: ColoredBox(
                 color: s.backgroundColor.toColor(),
                 child: SafeArea(
-                  minimum: EdgeInsets.symmetric(horizontal: margin, vertical: vertical),
-                  // In portrait the face sits where the user puts it, by
-                  // default in the top third, above a dock and clear of the
-                  // settings panel.
+                  minimum: EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical),
                   child: Align(
                     alignment: portrait ? Alignment(0, s.portraitPosition * 2 - 1) : Alignment.center,
                     child: Transform.translate(

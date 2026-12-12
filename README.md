@@ -4,7 +4,7 @@
 
 A huge, quiet desk and nightstand clock for Android and iPhone. Seven-segment digits in your own colors, brightness that follows the room, and the date, next alarm and battery under the time. One small settings panel; no ads, no accounts and no internet access.
 
-Built with Flutter and no packages beyond the SDK. Everything platform-specific (light sensor, brightness, next alarm, battery, tilt, settings storage, opening the privacy policy) is one Kotlin file and one Swift file behind a platform channel. iOS gives apps neither a light reading nor the alarms, so on iPhone brightness follows iOS's own Auto-Brightness (Settings > Accessibility > Display & Text Size; with it off, auto brightness stays put) and the next alarm is not shown. In exchange, the iPhone clock follows the phone's tilt even with rotation lock on, as Android's does.
+Built with Flutter and no packages beyond the SDK. Everything platform-specific (light sensor, brightness, next alarm, battery, tilt, settings storage, opening the privacy policy) is one Kotlin file and one Swift file behind a platform channel. iOS gives apps neither a light reading nor the alarms, so on iPhone brightness follows iOS's own Auto-Brightness (Settings > Accessibility > Display & Text Size; with it off, auto brightness stays put) and the next alarm is not shown. As on Android, the iPhone clock follows the phone's tilt even with rotation lock on.
 
 ## Layout
 
@@ -33,7 +33,7 @@ flutter build apk --release --target-platform android-arm64
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-With `android/key.properties` in place (see [Release on Google Play](#release-on-google-play)), release builds are signed with the upload key and debug builds with Android's debug key. Android will not install one over the other, so switching between them takes `adb uninstall zip.iambaney.bigblackclock` first, which erases the settings and the grants below. Avoid `--split-per-abi` too: it raises the version code to 2001, which blocks installing a debug build over it even with the same key.
+With `android/key.properties` in place (see [Release on Google Play](#release-on-google-play)), release builds are signed with the upload key and debug builds with Android's debug key. Android will not install one over the other, so switching between them takes `adb uninstall zip.iambaney.bigblackclock` first, which erases the settings and the grants below. Avoid `--split-per-abi` too: it adds 2000 to the version code, which blocks installing a debug build over it even with the same key.
 
 ## Accurate next alarm (optional, one time)
 
@@ -57,8 +57,8 @@ Swift, storyboard or `Info.plist` changes need a fresh `flutter run`.
 
 ## Release on Google Play
 
-1. Raise the version in `pubspec.yaml`. It reads `name+build`, for example `1.0.0+1`. Google Play needs a higher build number for every upload, so raise both together: `1.0.1+2`, then `1.1.0+3`, and so on. Put the release notes in `fastlane/metadata/android/en-US/changelogs/<build>.txt`.
-2. Run `flutter build appbundle --split-debug-info=build/symbols` and upload `build/app/outputs/bundle/release/app-release.aab`. Splitting out the debug symbols makes the app about 0.3 MB smaller; Dart stack traces then need `flutter symbolize` with that build's symbols.
+1. Raise the version in `pubspec.yaml`, which reads `name+build` (`1.2.0+5`). Every upload needs a higher build number, so raise both together.
+2. Run `flutter build appbundle` and upload `build/app/outputs/bundle/release/app-release.aab`.
 
 Release builds are signed with the upload key named in `android/key.properties`, which git ignores:
 
@@ -74,14 +74,14 @@ Keep the keystore and its password backed up somewhere other than this machine. 
 ## Release on the App Store
 
 1. Raise the version in `pubspec.yaml` as for Google Play; both stores share it.
-2. Run `flutter build ipa --release --split-debug-info=build/symbols`. Xcode signs it with the team set in the Xcode project.
+2. Run `flutter build ipa --release`. Xcode signs it with the team set in the Xcode project.
 3. Upload `build/ios/ipa/*.ipa` with Apple's Transporter app, or from Xcode's Organizer. It appears in TestFlight after processing; `Info.plist` already answers the export-compliance question (no non-exempt encryption).
 
 The listing text and screenshots are in `fastlane/metadata/ios/en-US/`.
 
 ## Build in GitHub Actions
 
-Either store's upload can also be built by the Build workflow (Actions > Build > Run workflow), from the branch it runs on. The run keeps the bundle or IPA, named after the version, and its debug symbols; uploading to the store stays manual. Its signing comes from repository secrets:
+Either store's upload can also be built by the Build workflow (Actions > Build > Run workflow), from the branch it runs on. The run keeps the bundle or IPA, named after the version; uploading to the store stays manual. Its signing comes from repository secrets:
 
 - Android: `UPLOAD_KEYSTORE` (the upload keystore, base64) and `UPLOAD_PASSWORD`.
 - iOS: `IOS_DISTRIBUTION_P12` (an Apple Distribution certificate with its key, exported from Xcode as a `.p12`, base64), `IOS_DISTRIBUTION_PASSWORD` (the `.p12`'s password) and `IOS_PROFILE` (an App Store provisioning profile named "Big Black Clock App Store", base64). `ios/ExportOptions.plist` refers to the profile by that name. The certificate and profile expire after a year: make new ones, give the profile the same name, and replace the three secrets. Local builds keep Xcode's automatic signing.
@@ -95,7 +95,7 @@ flutter test tool/screenshots_test.dart   # only to redo the screenshots
 python3 tool/graphics.py
 ```
 
-The screenshots are rendered from the app's real widgets with a fixed time, alarm and battery, as each platform draws them: the iPhone ones at the App Store's 6.9-inch size, with no alarm and the iPhone's safe areas. They use 24-hour time, because the test environment cannot draw the face's AM/PM in the phone's own font.
+The screenshots are rendered from the app's real widgets, with a fixed time, alarm and battery, at the size each store asks for.
 
 ## Test
 

@@ -32,22 +32,15 @@ class ClockController extends ChangeNotifier {
   DateTime? get nextAlarm => _nextAlarm;
 
   Battery? _battery;
-
-  /// Null until the platform reports it, and on platforms that cannot.
   Battery? get battery => _battery;
 
   Capabilities _capabilities = const Capabilities();
   Capabilities get capabilities => _capabilities;
 
   String? _appVersion;
-
-  /// This build's version, once the platform has reported it.
   String? get appVersion => _appVersion;
 
   final _ambient = AmbientFilter();
-
-  /// The system's own brightness on the app's scale, when the platform
-  /// reports it.
   double? _screenLevel;
 
   final _tilt = TiltFilter();
@@ -58,12 +51,10 @@ class ClockController extends ChangeNotifier {
 
   double _level = 0.5;
 
-  /// The brightness level currently applied (it ramps toward [targetLevel]).
+  /// The brightness level currently applied, which ramps toward the target.
   double get level => _level;
   Split get split => splitLevel(_level);
 
-  /// Whether brightness can follow the room: by the light sensor, or by the
-  /// system's own automatic brightness.
   bool get autoAvailable => _capabilities.ambientLight || _capabilities.systemBrightness;
   bool get autoOn => _settings.autoBrightness && autoAvailable;
 
@@ -72,6 +63,10 @@ class ClockController extends ChangeNotifier {
   bool get _systemAuto => autoOn && _capabilities.systemBrightness;
 
   bool _running = false;
+
+  /// Counts calls to [start], so one still waiting on the platform can tell
+  /// that a stop and a newer start came in meanwhile.
+  int _starts = 0;
   bool _snapOnNextReading = false;
   Timer? _tick;
   Timer? _ramp;
@@ -89,9 +84,10 @@ class ClockController extends ChangeNotifier {
   Future<void> start() async {
     if (_running) return;
     _running = true;
+    final start = ++_starts;
     _capabilities = await _platform.capabilities();
     _appVersion ??= await _platform.appVersion();
-    if (!_running) return;
+    if (!_running || start != _starts) return;
     _tickNow();
     _snapOnNextReading = true;
     if (_capabilities.nextAlarm) {
@@ -166,7 +162,6 @@ class ClockController extends ChangeNotifier {
 
   void openUrl(String url) => _platform.openUrl(url);
 
-  /// Writes the settings now if a change is waiting to be saved.
   void _flushSave() {
     if (_save == null) return;
     _save!.cancel();
@@ -178,6 +173,8 @@ class ClockController extends ChangeNotifier {
     _now = _clock();
     notifyListeners();
     _tick?.cancel();
+    // Wakes just after the next second or minute begins, rather than on a
+    // fixed period, so the display never drifts behind the real time.
     final ms = _settings.showSeconds
         ? 1000 - _now.millisecond
         : 60000 - (_now.second * 1000 + _now.millisecond);
@@ -224,7 +221,12 @@ class ClockController extends ChangeNotifier {
     if (!_running || _ramp != null) return;
     _ramp = Timer.periodic(const Duration(milliseconds: 33), (_) {
       final target = _targetLevel();
-      if (target == null) return;
+      // No reading yet; the first one snaps or ramps on its own.
+      if (target == null) {
+        _ramp?.cancel();
+        _ramp = null;
+        return;
+      }
       final d = target - _level;
       if (d.abs() < 0.003) {
         _level = target;

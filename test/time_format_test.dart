@@ -47,5 +47,9 @@ void main() {
     test('across a month boundary', () {
       expect(alarmExtraDays(DateTime(2026, 12, 2, 7, 0), DateTime(2026, 11, 30, 9, 0)), 1);
     });
+
+    test('an alarm later in the current second', () {
+      expect(alarmLabel(DateTime(2026, 11, 14, 7, 0, 0, 300), DateTime(2026, 11, 14, 7, 0, 0, 5), use24h: true), '07:00');
+    });
   });
 }

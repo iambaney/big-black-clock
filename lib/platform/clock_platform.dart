@@ -25,7 +25,8 @@ class Capabilities {
   final bool tilt;
 }
 
-/// Battery charge in percent, and whether a charger is connected.
+/// `charging` means a charger is connected, even when the battery is full or
+/// held below full to protect it, as the status bar's bolt shows it.
 typedef Battery = ({int percent, bool charging});
 
 /// Gravity along the phone's own x (right edge) and y (top edge) axes, in g.
@@ -63,8 +64,8 @@ abstract interface class ClockPlatform {
   /// This build's version name, such as "1.0.0"; null if unknown.
   Future<String?> appVersion();
 
-  /// Opens [url] in the browser; false if nothing could open it.
-  Future<bool> openUrl(String url);
+  /// Opens [url] in the browser, if there is one.
+  Future<void> openUrl(String url);
 
   /// The settings as [saveSettings] last stored them; null if never saved.
   Future<String?> loadSettings();
@@ -143,11 +144,11 @@ class ChannelClockPlatform implements ClockPlatform {
   }
 
   @override
-  Future<bool> openUrl(String url) async {
+  Future<void> openUrl(String url) async {
     try {
-      return await _methods.invokeMethod<bool>('openUrl', url) ?? false;
+      await _methods.invokeMethod<void>('openUrl', url);
     } on MissingPluginException {
-      return false;
+      // No native side on this platform.
     }
   }
 
