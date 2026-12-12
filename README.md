@@ -81,7 +81,7 @@ The listing text and screenshots are in `fastlane/metadata/ios/en-US/`.
 
 ## Icons, store graphics and screenshots
 
-Every image is drawn from the face's own seven-segment geometry: the launcher icon, the iOS app icons, the Play icon and feature graphics, and both stores' screenshots. To regenerate them (needs Python 3 with Pillow, and a Mac for the iPhone screenshots' system font):
+Every image is drawn from the face's own seven-segment geometry: the launcher icon, the iOS app icons, the Play icon and feature graphics, the App Store header and search images, and both stores' screenshots. To regenerate them (needs Python 3 with Pillow, and a Mac for the iPhone screenshots' system font):
 
 ```sh
 flutter test tool/screenshots_test.dart   # only to redo the screenshots
