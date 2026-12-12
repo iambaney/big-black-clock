@@ -13,8 +13,14 @@ icon looks exactly like the face:
                             landscape screen
       featureGraphic-b.png  the same with a diagonal "IT'S HUGE!", for a
                             store listing experiment
-      phoneScreenshots/     copies of build/screenshots without the alpha
-                            channel, which Google Play rejects
+      phoneScreenshots/     copies of build/screenshots/android without the
+                            alpha channel, which Google Play rejects
+  fastlane/metadata/ios/en-US/screenshots/
+      copies of build/screenshots/ios, opaque as the App Store requires
+  fastlane/metadata/ios/en-US/creative/
+      header.png            3840x1646 App Store product page header
+      search.png            3840x2560 App Store search results image; both
+                            the digits filling them as in the feature graphic
 
 Usage, from the repo root (needs Python 3 and Pillow):
   flutter test tool/screenshots_test.dart   # only to redo the screenshots
@@ -38,6 +44,8 @@ DIGIT_W, DIGIT_GAP, STROKE, COLON_W = 0.5, 0.1, 0.12, 0.28
 SEGMENTS = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
 
 STORE = "fastlane/metadata/android/en-US/images"
+IOS_SCREENSHOTS = "fastlane/metadata/ios/en-US/screenshots"
+IOS_CREATIVE = "fastlane/metadata/ios/en-US/creative"
 IOS_ICONS = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
 # Roboto, Android's default font, ships with the Flutter SDK.
 FLUTTER_ROOT = os.environ.get("FLUTTER_ROOT") or os.path.dirname(
@@ -170,8 +178,17 @@ def main():
     feature.save(f"{STORE}/featureGraphic.png")
     caption(feature, "IT'S HUGE!", 680, (600, 265), 14).save(f"{STORE}/featureGraphic-b.png")
 
-    for path in sorted(glob.glob("build/screenshots/*.png")):
-        Image.open(path).convert("RGB").save(f"{STORE}/phoneScreenshots/{os.path.basename(path)}")
+    # Sizes from Apple's creative assets specifications. The digits fill the
+    # image like the feature graphic, well past Apple's small centered safe
+    # area, so the tightest layouts crop them, as the face overflows a screen.
+    os.makedirs(IOS_CREATIVE, exist_ok=True)
+    for name, size in [("header", (3840, 1646)), ("search", (3840, 2560))]:
+        raster(size, BLACK, RED, margin=size[1] // 20).save(f"{IOS_CREATIVE}/{name}.png")
+
+    os.makedirs(IOS_SCREENSHOTS, exist_ok=True)
+    for source, target in [("android", f"{STORE}/phoneScreenshots"), ("ios", IOS_SCREENSHOTS)]:
+        for path in sorted(glob.glob(f"build/screenshots/{source}/*.png")):
+            Image.open(path).convert("RGB").save(f"{target}/{os.path.basename(path)}")
 
 
 if __name__ == "__main__":
