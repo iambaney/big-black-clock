@@ -1,0 +1,69 @@
+# Builds the app for a store, when run by hand.
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [Android, iOS]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The signed app bundle to upload to Google Play.
+  android:
+    if: inputs.platform == 'Android'
+    runs-on: ubuntu-24.04 # Comes with Java 17 and the Android SDK.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+
+      # Without the key, Gradle would quietly sign with the debug key instead.
+      - name: Add the upload key
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_PASSWORD: ${{ secrets.UPLOAD_PASSWORD }}
+        run: |
+          : "${UPLOAD_KEYSTORE:?secret is missing}" "${UPLOAD_PASSWORD:?secret is missing}"
+          printf '%s' "$UPLOAD_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          cat > android/key.properties <<EOF
+          storePassword=$UPLOAD_PASSWORD
+          keyPassword=$UPLOAD_PASSWORD
+          keyAlias=upload
+          storeFile=$RUNNER_TEMP/upload.jks
+          EOF
+
+      - name: Build
+        run: flutter build appbundle --split-debug-info=build/symbols
+
+      - name: Name it after the version
+        id: name
+        run: |
+          version=$(sed -n 's/^version: //p' pubspec.yaml)
+          mv build/app/outputs/bundle/release/app-release.aab "bigblackclock-$version.aab"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: bigblackclock-${{ steps.name.outputs.version }}.aab
+          archive: false
+          if-no-files-found: error
+
+      # For reading Dart stack traces, with flutter symbolize.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: symbols-${{ steps.name.outputs.version }}
+          path: build/symbols
+          if-no-files-found: error
+
+  # A placeholder: the App Store build will need a macOS runner.
+  ios:
+    if: inputs.platform == 'iOS'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "::error::iOS builds are not set up yet."
+          exit 1

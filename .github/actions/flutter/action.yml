@@ -1,0 +1,11 @@
+name: Install Flutter
+description: Installs the Flutter version that every workflow uses.
+runs:
+  using: composite
+  steps:
+    # Straight from its repository, so that no third-party action runs next to
+    # the upload key.
+    - shell: bash
+      run: |
+        git clone --quiet --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+        echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
