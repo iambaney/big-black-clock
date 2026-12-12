@@ -59,11 +59,67 @@ jobs:
           path: build/symbols
           if-no-files-found: error
 
-  # A placeholder: the App Store build will need a macOS runner.
+  # The signed IPA to upload to App Store Connect with Transporter.
   ios:
     if: inputs.platform == 'iOS'
-    runs-on: ubuntu-24.04
+    runs-on: xcode-27
+    env:
+      # The Xcode that local builds use; not the image's default.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
-      - run: |
-          echo "::error::iOS builds are not set up yet."
-          exit 1
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+
+      # The Xcode project signs automatically, which needs an Apple account
+      # signed in to Xcode. Here the distribution certificate goes into a
+      # keychain of its own, and the App Store profile where Xcode looks.
+      - name: Add the distribution certificate and profile
+        env:
+          IOS_DISTRIBUTION_P12: ${{ secrets.IOS_DISTRIBUTION_P12 }}
+          IOS_DISTRIBUTION_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
+        run: |
+          : "${IOS_DISTRIBUTION_P12:?secret is missing}" "${IOS_DISTRIBUTION_PASSWORD:?secret is missing}" "${IOS_PROFILE:?secret is missing}"
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -base64 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$IOS_DISTRIBUTION_P12" | base64 -d > "$RUNNER_TEMP/distribution.p12"
+          security import "$RUNNER_TEMP/distribution.p12" -k "$keychain" -P "$IOS_DISTRIBUTION_PASSWORD" -f pkcs12 -t cert -A
+          # Lets codesign use the key without a prompt.
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain"
+          profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$profiles"
+          printf '%s' "$IOS_PROFILE" | base64 -d > "$profiles/bigblackclock.mobileprovision"
+
+      # FLUTTER_XCODE_ variables reach xcodebuild as build settings, switching
+      # the project to manual signing with that profile for this build only.
+      - name: Build
+        env:
+          FLUTTER_XCODE_CODE_SIGN_STYLE: Manual
+          FLUTTER_XCODE_CODE_SIGN_IDENTITY: Apple Distribution
+          FLUTTER_XCODE_PROVISIONING_PROFILE_SPECIFIER: Big Black Clock App Store
+        run: flutter build ipa --split-debug-info=build/symbols --export-options-plist=ios/ExportOptions.plist
+
+      # Flutter reports success when only the IPA export fails, so a missing
+      # IPA fails here instead.
+      - name: Name it after the version
+        id: name
+        run: |
+          version=$(sed -n 's/^version: //p' pubspec.yaml)
+          mv build/ios/ipa/*.ipa "bigblackclock-$version.ipa"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: bigblackclock-${{ steps.name.outputs.version }}.ipa
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: symbols-ios-${{ steps.name.outputs.version }}
+          path: build/symbols
+          if-no-files-found: error
