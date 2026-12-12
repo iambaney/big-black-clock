@@ -4,7 +4,7 @@ Effective 3 December 2026.
 
 Big Black Clock is made by Anthony Baney, for Android and iPhone. It does not collect, share or sell any personal data.
 
-- **No internet access.** The app contains no networking code. On Android it does not request the internet permission, so it cannot send anything off your phone. The privacy policy link opens in your browser, which fetches the page.
+- **No internet access.** The app contains no networking code. On Android it does not request the internet permission, so it cannot send anything off your phone. The privacy policy link opens in your browser, which fetches the page, and the version link opens the app's page in Google Play or the App Store.
 - **No accounts, ads, analytics or crash reporting**, and no third-party code that does any of these.
 - **Settings stay on your phone.** Your colors, brightness and display choices are saved in the app's own storage. Uninstalling the app deletes them. If you back up your phone (Android's device backup or iCloud Backup), the backup may include them; Google or Apple stores that backup under your account, and the developer has no access to it.
 

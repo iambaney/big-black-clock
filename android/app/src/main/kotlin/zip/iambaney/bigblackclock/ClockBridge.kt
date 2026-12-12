@@ -68,7 +68,7 @@ class ClockBridge(private val activity: Activity, messenger: BinaryMessenger) {
                     result.success(info.versionName)
                 }
                 "openUrl" -> {
-                    // The browser fetches the page; this app still has no internet access.
+                    // The browser or Play Store fetches the page; this app still has no internet access.
                     try {
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(call.arguments as String)))
                     } catch (e: ActivityNotFoundException) {

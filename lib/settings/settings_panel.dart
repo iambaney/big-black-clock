@@ -8,8 +8,13 @@ import 'controls.dart';
 /// Published from PRIVACY.md at the repo root.
 const privacyPolicyUrl = 'https://github.com/iambaney/big-black-clock/blob/main/PRIVACY.md';
 
-/// The settings, a Close button on Android, and the privacy policy link and
-/// version. Every change applies as it happens.
+/// The store listings, which offer Update when this install is behind. Each
+/// opens in its store app.
+const playStoreUrl = 'https://play.google.com/store/apps/details?id=zip.iambaney.bigblackclock';
+const appStoreUrl = 'https://apps.apple.com/app/id6846310332';
+
+/// The settings, a Close button on Android, and the privacy policy and
+/// version links. Every change applies as it happens.
 class SettingsPanel extends StatefulWidget {
   const SettingsPanel({super.key, required this.controller, required this.use24h});
 
@@ -157,23 +162,25 @@ class _SettingsPanelState extends State<SettingsPanel> {
             ),
           )
         : null;
-    // Google Play requires the privacy policy to be reachable from the app.
     final small = TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 13);
-    final about = SizedBox(
-      height: 40,
-      child: Row(children: [
-        GestureDetector(
+    Widget link(String text, String url) => GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => c.openUrl(privacyPolicyUrl),
+          onTap: () => c.openUrl(url),
           child: Center(
             child: Text(
-              'Privacy policy',
+              text,
               style: small.copyWith(decoration: TextDecoration.underline, decorationColor: small.color),
             ),
           ),
-        ),
+        );
+    final about = SizedBox(
+      height: 40,
+      child: Row(children: [
+        // Google Play requires the privacy policy to be reachable from the app.
+        link('Privacy policy', privacyPolicyUrl),
         const Spacer(),
-        if (c.appVersion != null) Text('Version ${c.appVersion}', style: small),
+        if (c.appVersion != null)
+          link('Version ${c.appVersion}', defaultTargetPlatform == TargetPlatform.iOS ? appStoreUrl : playStoreUrl),
       ]),
     );
     // On a wide, short screen, two columns keep the panel low enough that
