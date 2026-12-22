@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
@@ -7,8 +8,8 @@ import 'face_layout.dart';
 import 'seven_segment.dart';
 import 'time_format.dart';
 
-/// The time plus the date, next-alarm and battery line, as large as
-/// [ClockFace]'s constraints allow.
+/// The time plus the notification, date, next-alarm and battery line, as
+/// large as [ClockFace]'s constraints allow.
 class ClockFace extends StatelessWidget {
   const ClockFace({
     super.key,
@@ -17,7 +18,9 @@ class ClockFace extends StatelessWidget {
     required this.color,
     required this.showSeconds,
     required this.showDate,
-    required this.lineAtBottom,
+    required this.lineAtEdge,
+    this.lineOnTop = false,
+    this.notifications,
     this.alarm,
     this.battery,
   });
@@ -28,10 +31,17 @@ class ClockFace extends StatelessWidget {
   final bool showSeconds;
   final bool showDate;
 
-  /// Puts the date, alarm and battery line at the bottom, the same size and
-  /// in the same place whatever the size of the time, instead of right under
-  /// the time.
-  final bool lineAtBottom;
+  /// Puts the line at the edge of the face, the same size and in the same
+  /// place whatever the size of the time, instead of right next to the time.
+  final bool lineAtEdge;
+
+  /// Puts the line above the time instead of below it.
+  final bool lineOnTop;
+
+  /// The notification icons, as PNG masks drawn in [color]. Null hides them;
+  /// empty keeps their line, so the time does not change size as they come
+  /// and go.
+  final List<Uint8List>? notifications;
 
   /// The next alarm, already formatted; null hides it.
   final String? alarm;
@@ -42,6 +52,7 @@ class ClockFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final battery = this.battery;
+    final notifications = this.notifications;
     return LayoutBuilder(builder: (context, constraints) {
       FaceLayout fit({required bool seconds}) => fitFace(
             constraints.biggest,
@@ -50,16 +61,32 @@ class ClockFace extends StatelessWidget {
             date: showDate,
             alarm: alarm != null,
             battery: battery != null,
+            notifications: notifications != null,
           );
       final layout = fit(seconds: showSeconds);
-      // Seconds make the time smaller, but not a line at the bottom.
-      final line = lineAtBottom ? fit(seconds: false) : layout;
+      // Seconds make the time smaller, but not a line at the edge.
+      final line = lineAtEdge ? fit(seconds: false) : layout;
       final lineHeight = line.digitHeight * Units.secondaryLine;
       final fontSize = line.secondaryFontSize;
       final date = showDate ? dateLabel(now) : null;
       final style = TextStyle(color: color, fontSize: fontSize, height: 1, fontWeight: FontWeight.w500);
       final hasTail = [date, alarm].nonNulls.any((s) => s.contains(RegExp('[gpy]')));
       final groups = [
+        if (notifications != null && notifications.isNotEmpty)
+          [
+            for (final (i, png) in notifications.indexed) ...[
+              if (i > 0) SizedBox(width: fontSize * 0.3),
+              Image.memory(
+                png,
+                width: fontSize,
+                height: fontSize,
+                color: color,
+                colorBlendMode: BlendMode.srcIn,
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+              ),
+            ],
+          ],
         if (date != null) [Text(date, style: style)],
         if (alarm != null)
           [
@@ -71,54 +98,55 @@ class ClockFace extends StatelessWidget {
           [CustomPaint(size: Size(fontSize * 1.85, fontSize * 0.85), painter: BatteryPainter(battery, color))],
       ];
 
-      // Above a line at the bottom, the time sits halfway between the line and
-      // the top, but no closer to the line than usual.
-      var top = 0.0;
+      // With the line at the edge, the time sits halfway between the line and
+      // the far edge, but no closer to the line than usual.
+      var far = 0.0;
       var gap = line.secondaryGap;
-      if (lineAtBottom && layout.hasSecondary) {
+      if (lineAtEdge && layout.hasSecondary) {
         final space = constraints.maxHeight - layout.digitHeight - lineHeight;
         gap = math.max(gap, space / 2);
-        top = math.max(0, space - gap);
+        far = math.max(0, space - gap);
       }
 
-      return Column(mainAxisSize: MainAxisSize.min, children: [
-        SizedBox(height: top),
-        CustomPaint(
-          size: layout.timeSize,
-          painter: TimePainter(
-            time: clockTime(now, use24h: use24h),
-            layout: layout,
-            color: color,
-            showSeconds: showSeconds,
-          ),
+      final time = CustomPaint(
+        size: layout.timeSize,
+        painter: TimePainter(
+          time: clockTime(now, use24h: use24h),
+          layout: layout,
+          color: color,
+          showSeconds: showSeconds,
         ),
-        if (layout.hasSecondary) ...[
-          SizedBox(height: gap),
-          SizedBox(
-            // No wider than the time, clear of the screen's rounded corners.
-            width: line.timeSize.width,
-            height: lineHeight,
-            child: OverflowBox(
-              minHeight: fontSize,
-              maxHeight: fontSize,
-              // The text's box hangs a little below the line. It is lifted
-              // when a letter's tail, as in "Sep", would hang there too.
-              alignment: hasTail ? Alignment.bottomCenter : Alignment.topCenter,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: MediaQuery.withNoTextScaling(
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (final (i, group) in groups.indexed) ...[
-                      if (i > 0) SizedBox(width: fontSize * 1.2),
-                      ...group,
-                    ],
-                  ]),
-                ),
-              ),
+      );
+      final lineBox = SizedBox(
+        // No wider than the time, clear of the screen's rounded corners.
+        width: line.timeSize.width,
+        height: lineHeight,
+        child: OverflowBox(
+          minHeight: fontSize,
+          maxHeight: fontSize,
+          // The text's box hangs a little below the line. It is lifted
+          // when a letter's tail, as in "Sep", would hang there too.
+          alignment: hasTail ? Alignment.bottomCenter : Alignment.topCenter,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: MediaQuery.withNoTextScaling(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final (i, group) in groups.indexed) ...[
+                  if (i > 0) SizedBox(width: fontSize * 1.2),
+                  ...group,
+                ],
+              ]),
             ),
           ),
-        ],
-      ]);
+        ),
+      );
+
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: lineOnTop
+            ? [if (layout.hasSecondary) ...[lineBox, SizedBox(height: gap)], time, SizedBox(height: far)]
+            : [SizedBox(height: far), time, if (layout.hasSecondary) ...[SizedBox(height: gap), lineBox]],
+      );
     });
   }
 }

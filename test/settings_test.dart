@@ -13,6 +13,7 @@ void main() {
       [true, false, true, true, true, null],
     );
     expect(s.portraitPosition, 1 / 6, reason: 'top third');
+    expect([s.lineOnTop, s.showNotifications], [false, false]);
   });
 
   test('settings survive encoding, including hue on a color turned to black', () {
@@ -23,9 +24,12 @@ void main() {
       manualLevel: 0.05,
       showBattery: false,
       portraitPosition: 0.9,
+      lineOnTop: true,
+      showNotifications: true,
     ).encode());
     expect([s.backgroundColor.hue, s.backgroundColor.saturation, s.backgroundColor.value], [210, 0.5, 0]);
     expect([s.showSeconds, s.use24h, s.manualLevel, s.showBattery, s.portraitPosition], [true, true, 0.05, false, 0.9]);
+    expect([s.lineOnTop, s.showNotifications], [true, true]);
   });
 
   test('missing or unreadable settings fall back to the defaults', () {

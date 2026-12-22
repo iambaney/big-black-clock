@@ -11,8 +11,17 @@ FaceLayout fit(
   bool date = true,
   bool alarm = true,
   bool battery = false,
+  bool notifications = false,
 }) =>
-    fitFace(area, seconds: seconds, period: period, date: date, alarm: alarm, battery: battery);
+    fitFace(
+      area,
+      seconds: seconds,
+      period: period,
+      date: date,
+      alarm: alarm,
+      battery: battery,
+      notifications: notifications,
+    );
 
 void main() {
   test('the face always fits inside the area, with the time on one line', () {
@@ -61,9 +70,14 @@ void main() {
     expect(fit(const Size(800, 300), date: false, alarm: false, battery: true).hasSecondary, isTrue);
   });
 
+  test('notifications turned on keep the line even when there are none', () {
+    expect(fit(const Size(800, 300), date: false, alarm: false, notifications: true).hasSecondary, isTrue);
+  });
+
   Future<({Rect face, Rect time, Rect bell})> pumpFace(
     WidgetTester tester, {
-    required bool lineAtBottom,
+    required bool lineAtEdge,
+    bool lineOnTop = false,
     bool use24h = true,
     bool seconds = false,
     String alarm = '6:30',
@@ -81,7 +95,8 @@ void main() {
               color: const Color(0xFFFFFFFF),
               showSeconds: seconds,
               showDate: false,
-              lineAtBottom: lineAtBottom,
+              lineAtEdge: lineAtEdge,
+              lineOnTop: lineOnTop,
               alarm: alarm,
             ),
           ),
@@ -97,9 +112,9 @@ void main() {
   }
 
   testWidgets('the line under the time ends exactly at the bottom of the face', (tester) async {
-    for (final lineAtBottom in [false, true]) {
+    for (final lineAtEdge in [false, true]) {
       for (final alarm in ['6:30', '6:30 +2 days']) {
-        final f = await pumpFace(tester, lineAtBottom: lineAtBottom, alarm: alarm);
+        final f = await pumpFace(tester, lineAtEdge: lineAtEdge, alarm: alarm);
         // The bell is drawn down to 95% of its box. A letter's tail reaches
         // the bottom of the box, so then the whole box has to fit. The text's
         // height is a whole number of pixels, hence the tolerance.
@@ -112,8 +127,8 @@ void main() {
   testWidgets('a line at the bottom stays put when the time changes size', (tester) async {
     for (final size in const [Size(764, 352), Size(640, 352), Size(800, 600)]) {
       for (final use24h in [false, true]) {
-        final big = await pumpFace(tester, lineAtBottom: true, use24h: use24h, size: size);
-        final small = await pumpFace(tester, lineAtBottom: true, use24h: use24h, size: size, seconds: true);
+        final big = await pumpFace(tester, lineAtEdge: true, use24h: use24h, size: size);
+        final small = await pumpFace(tester, lineAtEdge: true, use24h: use24h, size: size, seconds: true);
         expect(small.time.height, lessThan(big.time.height));
         expect(small.face.bottom, closeTo(big.face.bottom, 1e-6));
         expect(small.bell, rectMoreOrLessEquals(big.bell, epsilon: 1e-6), reason: '$size');
@@ -127,11 +142,24 @@ void main() {
   testWidgets('a line under the time keeps its distance and shrinks with the time', (tester) async {
     const size = Size(352, 744);
     for (final seconds in [false, true]) {
-      final f = await pumpFace(tester, lineAtBottom: false, seconds: seconds, size: size);
+      final f = await pumpFace(tester, lineAtEdge: false, seconds: seconds, size: size);
       final h = f.time.height;
       expect(f.face.top, f.time.top);
       expect(f.bell.top - f.time.bottom, closeTo(h * Units.secondaryGap, 1e-6));
       expect(f.bell.height, closeTo(h * Units.secondaryFont, 1e-6));
+    }
+  });
+
+  testWidgets('a line on top mirrors a line at the bottom', (tester) async {
+    for (final lineAtEdge in [false, true]) {
+      final below = await pumpFace(tester, lineAtEdge: lineAtEdge);
+      final above = await pumpFace(tester, lineAtEdge: lineAtEdge, lineOnTop: true);
+      expect(above.face, rectMoreOrLessEquals(below.face, epsilon: 1e-6));
+      expect(above.time.height, below.time.height);
+      expect(above.bell.bottom, lessThan(above.time.top));
+      expect(above.face.top, closeTo(above.bell.top, 1), reason: 'the line starts at the top of the face');
+      // The time keeps the same distance from the far edge.
+      expect(above.time.top - above.face.top, closeTo(below.face.bottom - below.time.bottom, 1));
     }
   });
 }

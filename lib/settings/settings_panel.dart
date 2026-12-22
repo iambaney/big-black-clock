@@ -129,6 +129,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
       ),
     );
     final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    final small = TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 13);
 
     final colorRows = [
       color('Clock color', 0, s.clockColor, (v) => set(s.copyWith(clockColor: v))),
@@ -136,6 +137,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
       brightness,
       // In landscape the face fills the screen, leaving no room to move it.
       if (portrait) position,
+      toggle('Status row on top', s.lineOnTop, (v) => set(s.copyWith(lineOnTop: v))),
     ];
     final toggleRows = [
       toggle('24-hour time', widget.use24h, (v) => set(s.copyWith(use24h: v))),
@@ -143,6 +145,18 @@ class _SettingsPanelState extends State<SettingsPanel> {
       toggle('Show date', s.showDate, (v) => set(s.copyWith(showDate: v))),
       if (c.capabilities.nextAlarm) toggle('Show next alarm', s.showAlarm, (v) => set(s.copyWith(showAlarm: v))),
       if (c.capabilities.battery) toggle('Show battery', s.showBattery, (v) => set(s.copyWith(showBattery: v))),
+      if (c.capabilities.notifications) ...[
+        toggle('Show notifications', s.showNotifications && c.notificationAccess, c.setShowNotifications),
+        // Google Play asks for this before sending anyone to the system page.
+        if (!c.notificationAccess)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Needs notification access. Only each notification\'s icon is read, and it never leaves the phone.',
+              style: small,
+            ),
+          ),
+      ],
     ];
     // Immersive mode hides the navigation bar, so leaving takes extra swipes
     // without this. iOS does not let apps close themselves.
@@ -162,7 +176,6 @@ class _SettingsPanelState extends State<SettingsPanel> {
             ),
           )
         : null;
-    final small = TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 13);
     Widget link(String text, String url) => GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => c.openUrl(url),

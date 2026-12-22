@@ -1,7 +1,7 @@
 name: bigblackclock
 description: "A huge, quiet, ad-free desk and nightstand clock."
 publish_to: 'none'
-version: 1.2.0+5
+version: 1.3.0+6
 
 environment:
   sdk: ^3.14.0
