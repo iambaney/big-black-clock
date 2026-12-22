@@ -9,7 +9,8 @@ import 'platform/tilt.dart';
 import 'settings/settings.dart';
 
 /// The single state holder: current time, settings, next alarm, battery,
-/// ambient light, the brightness level being applied and the phone's tilt.
+/// notification icons, ambient light, the brightness level being applied and
+/// the phone's tilt.
 /// Runs only between [start] and [stop], which follow the app being visible.
 class ClockController extends ChangeNotifier {
   ClockController({
@@ -33,6 +34,17 @@ class ClockController extends ChangeNotifier {
 
   Battery? _battery;
   Battery? get battery => _battery;
+
+  bool _notificationAccess = false;
+
+  /// Read again each time the app becomes visible, since it is given or taken
+  /// away in the system's settings.
+  bool get notificationAccess => _notificationAccess;
+
+  List<Uint8List> _notifications = const [];
+
+  /// The notification icons to show; null when they are not shown.
+  List<Uint8List>? get notifications => _notificationSub == null ? null : _notifications;
 
   Capabilities _capabilities = const Capabilities();
   Capabilities get capabilities => _capabilities;
@@ -80,6 +92,7 @@ class ClockController extends ChangeNotifier {
   StreamSubscription<Tilt>? _tiltSub;
   StreamSubscription<DateTime?>? _alarmSub;
   StreamSubscription<Battery>? _batterySub;
+  StreamSubscription<List<Uint8List>>? _notificationSub;
 
   Future<void> start() async {
     if (_running) return;
@@ -87,6 +100,7 @@ class ClockController extends ChangeNotifier {
     final start = ++_starts;
     _capabilities = await _platform.capabilities();
     _appVersion ??= await _platform.appVersion();
+    if (_capabilities.notifications) _notificationAccess = await _platform.notificationAccess();
     if (!_running || start != _starts) return;
     _tickNow();
     _snapOnNextReading = true;
@@ -102,6 +116,7 @@ class ClockController extends ChangeNotifier {
         notifyListeners();
       });
     }
+    _followNotifications();
     if (_capabilities.ambientLight) _ambientSub = _platform.ambient().listen(_onAmbient);
     if (_capabilities.systemBrightness) {
       _screenSub = _platform.screenBrightness().listen((b) {
@@ -135,6 +150,7 @@ class ClockController extends ChangeNotifier {
     _tiltSub = null;
     _alarmSub = null;
     _batterySub = null;
+    _followNotifications();
     _applied = false;
     _flushSave();
   }
@@ -145,6 +161,7 @@ class ClockController extends ChangeNotifier {
     _save?.cancel();
     _save = Timer(const Duration(milliseconds: 300), _flushSave);
     if (secondsChanged && _running) _tickNow();
+    _followNotifications();
     _rampToTarget();
     notifyListeners();
   }
@@ -159,6 +176,29 @@ class ClockController extends ChangeNotifier {
   /// screen does not jump.
   void setAutoBrightness(bool on) =>
       update(_settings.copyWith(autoBrightness: on, manualLevel: on ? null : _level));
+
+  /// Turning the icons on without notification access opens the system page
+  /// that gives it; they appear when the user comes back.
+  void setShowNotifications(bool on) {
+    update(_settings.copyWith(showNotifications: on));
+    if (on && !_notificationAccess) _platform.openNotificationAccess();
+  }
+
+  /// Listens to the notifications only while the app is visible with the
+  /// icons turned on and access given.
+  void _followNotifications() {
+    final want = _running && _settings.showNotifications && _capabilities.notifications && _notificationAccess;
+    if (want && _notificationSub == null) {
+      _notificationSub = _platform.notifications().listen((icons) {
+        _notifications = icons;
+        notifyListeners();
+      });
+    } else if (!want && _notificationSub != null) {
+      _notificationSub!.cancel();
+      _notificationSub = null;
+      _notifications = const [];
+    }
+  }
 
   void openUrl(String url) => _platform.openUrl(url);
 

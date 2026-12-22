@@ -2,9 +2,9 @@
 
 # Big Black Clock
 
-A huge, quiet desk and nightstand clock for Android and iPhone. Seven-segment digits in your own colors, brightness that follows the room, and the date, next alarm and battery under the time. One small settings panel; no ads, no accounts and no internet access.
+A huge, quiet desk and nightstand clock for Android and iPhone. Seven-segment digits in your own colors, brightness that follows the room, and the date, next alarm and battery under (or over) the time, with the notification icons too on Android. One small settings panel; no ads, no accounts and no internet access.
 
-Built with Flutter and no packages beyond the SDK. Everything platform-specific (light sensor, brightness, next alarm, battery, tilt, settings storage, opening the privacy policy) is one Kotlin file and one Swift file behind a platform channel. iOS gives apps neither a light reading nor the alarms, so on iPhone brightness follows iOS's own Auto-Brightness (Settings > Accessibility > Display & Text Size; with it off, auto brightness stays put) and the next alarm is not shown. As on Android, the iPhone clock follows the phone's tilt even with rotation lock on.
+Built with Flutter and no packages beyond the SDK. Everything platform-specific (light sensor, brightness, next alarm, battery, notification icons, tilt, settings storage, opening links) is behind a platform channel: two Kotlin files (the bridge and the notification listener) and one Swift file. iOS gives apps neither a light reading, the alarms nor other apps' notifications, so on iPhone brightness follows iOS's own Auto-Brightness (Settings > Accessibility > Display & Text Size; with it off, auto brightness stays put), and the next alarm and notification icons are not shown. As on Android, the iPhone clock follows the phone's tilt even with rotation lock on.
 
 ## Layout
 
@@ -13,7 +13,7 @@ Built with Flutter and no packages beyond the SDK. Everything platform-specific 
 - `lib/settings/`: the settings, their encoding, and the settings panel.
 - `lib/platform/`: the Dart side of the platform channel.
 - `lib/clock_controller.dart`: the app's state; `lib/app.dart`: the one screen.
-- `android/app/src/main/kotlin/zip/iambaney/bigblackclock/ClockBridge.kt`: the Android side.
+- `android/app/src/main/kotlin/zip/iambaney/bigblackclock/ClockBridge.kt`: the Android side; `NotificationListener.kt` beside it reads the notification icons.
 - `ios/Runner/ClockBridge.swift`: the iOS side.
 - `test/`: unit tests. `tool/`: the icon, store graphic and screenshot generators.
 - `fastlane/metadata/android/en-US/`: the Google Play listing. `fastlane/metadata/ios/en-US/`: the App Store listing. `PRIVACY.md`: the privacy policy.
@@ -46,6 +46,10 @@ adb shell pm grant zip.iambaney.bigblackclock android.permission.PACKAGE_USAGE_S
 
 Updates keep the grants; uninstalling removes them. Neither permission gives network access; the app has none.
 
+## Notification icons (Android)
+
+"Show notifications" mirrors the status bar's notification icons in the line with the date: one per app, newest first, at most five, and only notifications that alerted (silent and minimized ones stay off the status bar too). Turning it on opens Android's notification access page; the icons appear once access is given. The listener is bound only while the clock is on screen with the setting on, and reads only each notification's app and small icon. Loading another app's icon needs that app to be visible to this one, which the manifest's `<queries>` entry gives for every app with a launcher icon; notifications from apps without one (some system services) are skipped.
+
 ## Develop for iPhone
 
 Needs Xcode 26 or later, selected with `xcode-select`.
@@ -57,7 +61,7 @@ Swift, storyboard or `Info.plist` changes need a fresh `flutter run`.
 
 ## Release on Google Play
 
-1. Raise the version in `pubspec.yaml`, which reads `name+build` (`1.2.0+5`). Every upload needs a higher build number, so raise both together.
+1. Raise the version in `pubspec.yaml`, which reads `name+build` (`1.3.0+6`). Every upload needs a higher build number, so raise both together.
 2. Run `flutter build appbundle` and upload `build/app/outputs/bundle/release/app-release.aab`.
 
 Release builds are signed with the upload key named in `android/key.properties`, which git ignores:

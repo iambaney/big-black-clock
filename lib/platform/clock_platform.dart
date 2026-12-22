@@ -9,6 +9,7 @@ class Capabilities {
     this.battery = false,
     this.systemBrightness = false,
     this.tilt = false,
+    this.notifications = false,
   });
 
   final bool ambientLight;
@@ -23,6 +24,10 @@ class Capabilities {
   /// follow it even with rotation lock on (iOS; on Android the activity
   /// already does).
   final bool tilt;
+
+  /// The app can be given access to the notifications and mirror their icons
+  /// (Android; iOS does not let apps read other apps' notifications).
+  final bool notifications;
 }
 
 /// `charging` means a charger is connected, even when the battery is full or
@@ -57,6 +62,17 @@ abstract interface class ClockPlatform {
   /// The accelerometer, a few readings a second.
   Stream<Tilt> tilt();
 
+  /// Whether the user has given this app notification access.
+  Future<bool> notificationAccess();
+
+  /// Opens the system page where notification access is given.
+  Future<void> openNotificationAccess();
+
+  /// The small icons of the notifications that alerted, one per app, newest
+  /// first and at most five, as PNG images whose alpha is the icon. Sent at
+  /// once and again whenever they change. Needs notification access.
+  Stream<List<Uint8List>> notifications();
+
   /// Sets this app's brightness, 0..1; null hands control back to the
   /// system.
   Future<void> setBrightness(double? level);
@@ -85,6 +101,7 @@ class ChannelClockPlatform implements ClockPlatform {
   static const _battery = EventChannel('$_prefix/battery');
   static const _screen = EventChannel('$_prefix/screen');
   static const _tilt = EventChannel('$_prefix/tilt');
+  static const _notifications = EventChannel('$_prefix/notifications');
 
   @override
   Future<Capabilities> capabilities() async {
@@ -96,6 +113,7 @@ class ChannelClockPlatform implements ClockPlatform {
         battery: caps['battery'] ?? false,
         systemBrightness: caps['systemBrightness'] ?? false,
         tilt: caps['tilt'] ?? false,
+        notifications: caps['notifications'] ?? false,
       );
     } on MissingPluginException {
       return const Capabilities();
@@ -124,6 +142,28 @@ class ChannelClockPlatform implements ClockPlatform {
         final g = v as List;
         return (x: (g[0] as num).toDouble(), y: (g[1] as num).toDouble());
       });
+
+  @override
+  Future<bool> notificationAccess() async {
+    try {
+      return await _methods.invokeMethod<bool>('notificationAccess') ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> openNotificationAccess() async {
+    try {
+      await _methods.invokeMethod<void>('openNotificationAccess');
+    } on MissingPluginException {
+      // No native side on this platform.
+    }
+  }
+
+  @override
+  Stream<List<Uint8List>> notifications() =>
+      _notifications.receiveBroadcastStream().map((v) => [for (final png in v as List) png as Uint8List]);
 
   @override
   Future<void> setBrightness(double? level) async {

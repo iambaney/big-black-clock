@@ -107,6 +107,15 @@ class _FakePlatform implements ClockPlatform {
   Stream<Tilt> tilt() => const Stream.empty();
 
   @override
+  Future<bool> notificationAccess() async => false;
+
+  @override
+  Future<void> openNotificationAccess() async {}
+
+  @override
+  Stream<List<Uint8List>> notifications() => const Stream.empty();
+
+  @override
   Future<void> setBrightness(double? level) async {}
 
   /// No version line, so the screenshots do not go out of date.

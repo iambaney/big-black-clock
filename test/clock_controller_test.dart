@@ -14,6 +14,12 @@ class _FakePlatform implements ClockPlatform {
   final ambientReadings = StreamController<double>.broadcast();
   final screenReadings = StreamController<double>.broadcast();
   final tiltReadings = StreamController<Tilt>.broadcast();
+  final notificationIcons = StreamController<List<Uint8List>>.broadcast();
+
+  bool access = false;
+
+  /// How many times the system's notification access page was opened.
+  var accessPagesOpened = 0;
 
   /// Every value passed to [setBrightness].
   final sent = <double?>[];
@@ -41,6 +47,15 @@ class _FakePlatform implements ClockPlatform {
 
   @override
   Stream<Battery> battery() => const Stream.empty();
+
+  @override
+  Future<bool> notificationAccess() async => access;
+
+  @override
+  Future<void> openNotificationAccess() async => accessPagesOpened++;
+
+  @override
+  Stream<List<Uint8List>> notifications() => notificationIcons.stream;
 
   @override
   Future<void> setBrightness(double? level) async => sent.add(level);
@@ -120,6 +135,38 @@ void main() {
     p.tiltReadings.add((x: 0, y: -1));
     await tester.pump();
     expect(c.orientation, DeviceOrientation.portraitUp);
+    c.dispose();
+  });
+
+  testWidgets('notification icons need access, and show only while visible and turned on', (tester) async {
+    final p = _FakePlatform(const Capabilities(notifications: true));
+    final c = ClockController(platform: p, settings: const Settings());
+    await c.start();
+    expect(c.notifications, isNull);
+
+    // No access yet: turning them on opens the system page instead.
+    c.setShowNotifications(true);
+    expect(p.accessPagesOpened, 1);
+    expect(c.notifications, isNull);
+    expect(p.notificationIcons.hasListener, isFalse);
+
+    // Access given in the system's settings, then back to the app.
+    p.access = true;
+    c.stop();
+    await c.start();
+    expect(c.notifications, isEmpty);
+    final icon = Uint8List.fromList([1, 2, 3]);
+    p.notificationIcons.add([icon]);
+    await tester.pump();
+    expect(c.notifications, [icon]);
+
+    c.stop();
+    expect(p.notificationIcons.hasListener, isFalse);
+    await c.start();
+    c.setShowNotifications(false);
+    expect(c.notifications, isNull);
+    expect(p.notificationIcons.hasListener, isFalse);
+    expect(p.accessPagesOpened, 1);
     c.dispose();
   });
 

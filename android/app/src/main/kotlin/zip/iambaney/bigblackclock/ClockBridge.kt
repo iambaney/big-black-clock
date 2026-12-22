@@ -3,8 +3,10 @@ package zip.iambaney.bigblackclock
 import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -20,6 +22,8 @@ import android.os.Debug
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.view.WindowManager
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
@@ -33,7 +37,8 @@ import kotlin.math.roundToInt
 /**
  * The Android side of lib/platform/clock_platform.dart. The only permissions
  * it uses are the optional DUMP and usage-access grants described at
- * [nextRealAlarm]; the battery broadcast needs none.
+ * [nextRealAlarm], and notification access for [NotificationListener], which
+ * the user gives in the system's settings; the battery broadcast needs none.
  */
 class ClockBridge(private val activity: Activity, messenger: BinaryMessenger) {
     private val sensors = activity.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -42,13 +47,24 @@ class ClockBridge(private val activity: Activity, messenger: BinaryMessenger) {
     private val prefs = activity.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    private val listener = NotificationListener.component(activity)
 
     init {
         MethodChannel(messenger, "$PREFIX/platform").setMethodCallHandler { call, result ->
             when (call.method) {
                 "capabilities" -> result.success(
-                    mapOf("ambientLight" to (lightSensor != null), "nextAlarm" to true, "battery" to true)
+                    mapOf(
+                        "ambientLight" to (lightSensor != null),
+                        "nextAlarm" to true,
+                        "battery" to true,
+                        "notifications" to true,
+                    )
                 )
+                "notificationAccess" -> result.success(notificationAccess())
+                "openNotificationAccess" -> {
+                    openNotificationAccess()
+                    result.success(null)
+                }
                 "setBrightness" -> {
                     // Affects only this window, and only while it is in the foreground.
                     val level = call.arguments as Double?
@@ -68,7 +84,7 @@ class ClockBridge(private val activity: Activity, messenger: BinaryMessenger) {
                     result.success(info.versionName)
                 }
                 "openUrl" -> {
-                    // The browser fetches the page; this app still has no internet access.
+                    // The browser or Play Store fetches the page; this app still has no internet access.
                     try {
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(call.arguments as String)))
                     } catch (e: ActivityNotFoundException) {
@@ -169,6 +185,76 @@ class ClockBridge(private val activity: Activity, messenger: BinaryMessenger) {
                 receiver = null
             }
         })
+
+        // Icons are drawn once things settle, since an app can update its
+        // notification many times a second (a download's progress), and sent
+        // only when they change.
+        EventChannel(messenger, "$PREFIX/notifications").setStreamHandler(object : EventChannel.StreamHandler {
+            private var sink: EventChannel.EventSink? = null
+            private var last: List<ByteArray>? = null
+
+            private val refresh = Runnable {
+                val bound = NotificationListener.connected ?: return@Runnable
+                worker.execute {
+                    val icons = bound.icons(ICON_SIZE)
+                    main.post {
+                        val previous = last
+                        val same = previous != null && previous.size == icons.size &&
+                            previous.indices.all { previous[it].contentEquals(icons[it]) }
+                        if (sink == null || same) return@post
+                        last = icons
+                        sink?.success(icons)
+                    }
+                }
+            }
+
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                sink = events
+                NotificationListener.onChange = {
+                    main.removeCallbacks(refresh)
+                    main.postDelayed(refresh, 250)
+                }
+                if (NotificationListener.connected != null) {
+                    main.post(refresh)
+                } else {
+                    NotificationListenerService.requestRebind(listener)
+                }
+            }
+
+            override fun onCancel(arguments: Any?) {
+                NotificationListener.onChange = null
+                main.removeCallbacks(refresh)
+                sink = null
+                last = null
+                NotificationListener.connected?.requestUnbind()
+            }
+        })
+    }
+
+    private fun notificationAccess(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            activity.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(listener)
+        } else {
+            Settings.Secure.getString(activity.contentResolver, "enabled_notification_listeners")
+                ?.split(':')?.any { ComponentName.unflattenFromString(it) == listener } == true
+        }
+
+    /** This app's own page in the notification access settings, or the list on Android 10 and older. */
+    private fun openNotificationAccess() {
+        val list = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        val page = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener.flattenToString())
+        } else {
+            list
+        }
+        for (intent in listOf(page, list)) {
+            try {
+                return activity.startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                // Try the list instead.
+            }
+        }
     }
 
     /** For system broadcasts, which still reach a receiver closed to other apps. */
@@ -256,6 +342,9 @@ class ClockBridge(private val activity: Activity, messenger: BinaryMessenger) {
 
     companion object {
         private const val PREFIX = "zip.iambaney.bigblackclock"
+
+        /** Large enough for the status line on a big landscape screen. */
+        private const val ICON_SIZE = 160
 
         /** Lux to 0..1 on a log scale: 0 lux is 0, 10,000 lux and above is 1. */
         fun normalize(lux: Float): Double = (ln(lux.toDouble() + 1) / ln(10_001.0)).coerceIn(0.0, 1.0)

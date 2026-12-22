@@ -14,6 +14,8 @@ class Settings {
     this.showDate = true,
     this.showAlarm = true,
     this.showBattery = true,
+    this.lineOnTop = false,
+    this.showNotifications = false,
   });
 
   /// Kept as HSV so hue and saturation survive a color turned all the way to
@@ -38,6 +40,13 @@ class Settings {
   final bool showAlarm;
   final bool showBattery;
 
+  /// Puts the date, alarm and battery line above the time instead of below.
+  final bool lineOnTop;
+
+  /// Mirrors the status bar's notification icons in the line (Android, with
+  /// notification access).
+  final bool showNotifications;
+
   Settings copyWith({
     HSVColor? clockColor,
     HSVColor? backgroundColor,
@@ -49,6 +58,8 @@ class Settings {
     bool? showDate,
     bool? showAlarm,
     bool? showBattery,
+    bool? lineOnTop,
+    bool? showNotifications,
   }) =>
       Settings(
         clockColor: clockColor ?? this.clockColor,
@@ -61,6 +72,8 @@ class Settings {
         showDate: showDate ?? this.showDate,
         showAlarm: showAlarm ?? this.showAlarm,
         showBattery: showBattery ?? this.showBattery,
+        lineOnTop: lineOnTop ?? this.lineOnTop,
+        showNotifications: showNotifications ?? this.showNotifications,
       );
 
   /// One JSON string, which the platform stores as it is.
@@ -75,6 +88,8 @@ class Settings {
         'showDate': showDate,
         'showAlarm': showAlarm,
         'showBattery': showBattery,
+        'lineOnTop': lineOnTop,
+        'showNotifications': showNotifications,
       });
 
   /// Reads what [encode] wrote. Anything missing or unreadable, including the
@@ -100,6 +115,8 @@ class Settings {
       showDate: read('showDate', d.showDate),
       showAlarm: read('showAlarm', d.showAlarm),
       showBattery: read('showBattery', d.showBattery),
+      lineOnTop: read('lineOnTop', d.lineOnTop),
+      showNotifications: read('showNotifications', d.showNotifications),
     );
   }
 }

@@ -8,8 +8,13 @@ import 'controls.dart';
 /// Published from PRIVACY.md at the repo root.
 const privacyPolicyUrl = 'https://github.com/iambaney/big-black-clock/blob/main/PRIVACY.md';
 
-/// The settings, a Close button on Android, and the privacy policy link and
-/// version. Every change applies as it happens.
+/// The store listings, which offer Update when this install is behind. Each
+/// opens in its store app.
+const playStoreUrl = 'https://play.google.com/store/apps/details?id=zip.iambaney.bigblackclock';
+const appStoreUrl = 'https://apps.apple.com/app/id6846310332';
+
+/// The settings, a Close button on Android, and the privacy policy and
+/// version links. Every change applies as it happens.
 class SettingsPanel extends StatefulWidget {
   const SettingsPanel({super.key, required this.controller, required this.use24h});
 
@@ -124,6 +129,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
       ),
     );
     final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    final small = TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 13);
 
     final colorRows = [
       color('Clock color', 0, s.clockColor, (v) => set(s.copyWith(clockColor: v))),
@@ -131,6 +137,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
       brightness,
       // In landscape the face fills the screen, leaving no room to move it.
       if (portrait) position,
+      toggle('Status row on top', s.lineOnTop, (v) => set(s.copyWith(lineOnTop: v))),
     ];
     final toggleRows = [
       toggle('24-hour time', widget.use24h, (v) => set(s.copyWith(use24h: v))),
@@ -138,6 +145,18 @@ class _SettingsPanelState extends State<SettingsPanel> {
       toggle('Show date', s.showDate, (v) => set(s.copyWith(showDate: v))),
       if (c.capabilities.nextAlarm) toggle('Show next alarm', s.showAlarm, (v) => set(s.copyWith(showAlarm: v))),
       if (c.capabilities.battery) toggle('Show battery', s.showBattery, (v) => set(s.copyWith(showBattery: v))),
+      if (c.capabilities.notifications) ...[
+        toggle('Show notifications', s.showNotifications && c.notificationAccess, c.setShowNotifications),
+        // Google Play asks for this before sending anyone to the system page.
+        if (!c.notificationAccess)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Needs notification access. Only each notification\'s icon is read, and it never leaves the phone.',
+              style: small,
+            ),
+          ),
+      ],
     ];
     // Immersive mode hides the navigation bar, so leaving takes extra swipes
     // without this. iOS does not let apps close themselves.
@@ -157,23 +176,24 @@ class _SettingsPanelState extends State<SettingsPanel> {
             ),
           )
         : null;
-    // Google Play requires the privacy policy to be reachable from the app.
-    final small = TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 13);
-    final about = SizedBox(
-      height: 40,
-      child: Row(children: [
-        GestureDetector(
+    Widget link(String text, String url) => GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => c.openUrl(privacyPolicyUrl),
+          onTap: () => c.openUrl(url),
           child: Center(
             child: Text(
-              'Privacy policy',
+              text,
               style: small.copyWith(decoration: TextDecoration.underline, decorationColor: small.color),
             ),
           ),
-        ),
+        );
+    final about = SizedBox(
+      height: 40,
+      child: Row(children: [
+        // Google Play requires the privacy policy to be reachable from the app.
+        link('Privacy policy', privacyPolicyUrl),
         const Spacer(),
-        if (c.appVersion != null) Text('Version ${c.appVersion}', style: small),
+        if (c.appVersion != null)
+          link('Version ${c.appVersion}', defaultTargetPlatform == TargetPlatform.iOS ? appStoreUrl : playStoreUrl),
       ]),
     );
     // On a wide, short screen, two columns keep the panel low enough that
