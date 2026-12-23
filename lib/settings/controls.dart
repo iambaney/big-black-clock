@@ -3,23 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// Panel colors: the user's background, faintly tinted by the clock color,
-/// with dim white text (or dark gray on a light background). Readable, but
-/// not a bright sheet at night.
-({Color fg, Color bg}) panelColors(HSVColor clock, HSVColor background) {
-  final bg = Color.lerp(background.toColor(), clock.toColor(), 0.08)!;
-  const dimWhite = Color(0xFFC0C0C0), darkGray = Color(0xFF303030);
-  Color better(Color a, Color b) => contrastRatio(a, bg) >= contrastRatio(b, bg) ? a : b;
-  final fg = better(dimWhite, darkGray);
-  // Saturated mid-tones (a bright red background) defeat both grays.
-  if (contrastRatio(fg, bg) >= 3) return (fg: fg, bg: bg);
-  return (fg: better(const Color(0xFFFFFFFF), const Color(0xFF000000)), bg: bg);
-}
-
-double contrastRatio(Color a, Color b) {
-  final la = a.computeLuminance(), lb = b.computeLuminance();
-  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
-}
+/// Panel colors: black, faintly tinted by the clock color, with dim white
+/// text. Readable, but not a bright sheet at night.
+({Color fg, Color bg}) panelColors(HSVColor clock) =>
+    (fg: const Color(0xFFC0C0C0), bg: Color.lerp(const Color(0xFF000000), clock.toColor(), 0.08)!);
 
 class Toggle extends StatelessWidget {
   const Toggle({super.key, required this.value, required this.fg, required this.bg});

@@ -5,7 +5,6 @@ import 'package:flutter/painting.dart';
 class Settings {
   const Settings({
     this.clockColor = const HSVColor.fromAHSV(1, 0, 1, 1),
-    this.backgroundColor = const HSVColor.fromAHSV(1, 0, 0, 0),
     this.autoBrightness = true,
     this.manualLevel = 0.5,
     this.portraitPosition = 1 / 6,
@@ -21,7 +20,6 @@ class Settings {
   /// Kept as HSV so hue and saturation survive a color turned all the way to
   /// black.
   final HSVColor clockColor;
-  final HSVColor backgroundColor;
 
   final bool autoBrightness;
 
@@ -49,7 +47,6 @@ class Settings {
 
   Settings copyWith({
     HSVColor? clockColor,
-    HSVColor? backgroundColor,
     bool? autoBrightness,
     double? manualLevel,
     double? portraitPosition,
@@ -63,7 +60,6 @@ class Settings {
   }) =>
       Settings(
         clockColor: clockColor ?? this.clockColor,
-        backgroundColor: backgroundColor ?? this.backgroundColor,
         autoBrightness: autoBrightness ?? this.autoBrightness,
         manualLevel: manualLevel ?? this.manualLevel,
         portraitPosition: portraitPosition ?? this.portraitPosition,
@@ -79,7 +75,6 @@ class Settings {
   /// One JSON string, which the platform stores as it is.
   String encode() => jsonEncode({
         'clockColor': _encodeHsv(clockColor),
-        'backgroundColor': _encodeHsv(backgroundColor),
         'autoBrightness': autoBrightness,
         'manualLevel': manualLevel,
         'portraitPosition': portraitPosition,
@@ -106,7 +101,6 @@ class Settings {
     const d = Settings();
     return Settings(
       clockColor: _decodeHsv(m['clockColor']) ?? d.clockColor,
-      backgroundColor: _decodeHsv(m['backgroundColor']) ?? d.backgroundColor,
       autoBrightness: read('autoBrightness', d.autoBrightness),
       manualLevel: read<num>('manualLevel', d.manualLevel).toDouble().clamp(0, 1),
       portraitPosition: read<num>('portraitPosition', d.portraitPosition).toDouble().clamp(0, 1),

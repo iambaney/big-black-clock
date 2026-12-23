@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:bigblackclock/settings/controls.dart';
 import 'package:bigblackclock/settings/settings.dart';
 import 'package:flutter/painting.dart';
@@ -7,7 +9,6 @@ void main() {
   test('defaults are red on black with auto brightness', () {
     const s = Settings();
     expect(s.clockColor.toColor(), const Color(0xFFFF0000));
-    expect(s.backgroundColor.toColor(), const Color(0xFF000000));
     expect(
       [s.autoBrightness, s.showSeconds, s.showDate, s.showAlarm, s.showBattery, s.use24h],
       [true, false, true, true, true, null],
@@ -18,7 +19,7 @@ void main() {
 
   test('settings survive encoding, including hue on a color turned to black', () {
     final s = Settings.decode(const Settings(
-      backgroundColor: HSVColor.fromAHSV(1, 210, 0.5, 0),
+      clockColor: HSVColor.fromAHSV(1, 210, 0.5, 0),
       showSeconds: true,
       use24h: true,
       manualLevel: 0.05,
@@ -27,7 +28,7 @@ void main() {
       lineOnTop: true,
       showNotifications: true,
     ).encode());
-    expect([s.backgroundColor.hue, s.backgroundColor.saturation, s.backgroundColor.value], [210, 0.5, 0]);
+    expect([s.clockColor.hue, s.clockColor.saturation, s.clockColor.value], [210, 0.5, 0]);
     expect([s.showSeconds, s.use24h, s.manualLevel, s.showBattery, s.portraitPosition], [true, true, 0.05, false, 0.9]);
     expect([s.lineOnTop, s.showNotifications], [true, true]);
   });
@@ -59,20 +60,21 @@ void main() {
 
     const white = HSVColor.fromAHSV(1, 0, 0, 1);
 
-    test('dim white text on a dark background', () {
-      expect(panelColors(red, black).fg, const Color(0xFFC0C0C0));
+    test('black, faintly tinted by the clock color', () {
+      expect(panelColors(black).bg, const Color(0xFF000000));
+      final bg = panelColors(red).bg;
+      expect([bg.r, bg.g, bg.b], [closeTo(0.08, 1e-6), 0, 0]);
     });
 
-    test('dark text on a light background', () {
-      expect(panelColors(red, white).fg, const Color(0xFF303030));
-    });
+    test('text stays readable whatever the clock color', () {
+      double contrastRatio(Color a, Color b) {
+        final la = a.computeLuminance(), lb = b.computeLuminance();
+        return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+      }
 
-    test('text stays readable whatever the colors', () {
       for (final clock in [red, black, white, red.withValue(0.3)]) {
-        for (final background in [red, black, white, red.withValue(0.3)]) {
-          final p = panelColors(clock, background);
-          expect(contrastRatio(p.fg, p.bg), greaterThanOrEqualTo(3), reason: '$clock on $background');
-        }
+        final p = panelColors(clock);
+        expect(contrastRatio(p.fg, p.bg), greaterThanOrEqualTo(3), reason: '$clock');
       }
     });
   });

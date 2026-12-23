@@ -2,7 +2,7 @@
 
 # Big Black Clock
 
-A huge, quiet desk and nightstand clock for Android and iPhone. Seven-segment digits in your own colors, brightness that follows the room, and the date, next alarm and battery under (or over) the time, with the notification icons too on Android. One small settings panel; no ads, no accounts and no internet access.
+A huge, quiet desk and nightstand clock for Android and iPhone. Seven-segment digits in any color on black, brightness that follows the room, and the date, next alarm and battery under (or over) the time, with the notification icons too on Android. One small settings panel; no ads, no accounts and no internet access.
 
 Built with Flutter and no packages beyond the SDK. Everything platform-specific (light sensor, brightness, next alarm, battery, notification icons, tilt, settings storage, opening links) is behind a platform channel: two Kotlin files (the bridge and the notification listener) and one Swift file. iOS gives apps neither a light reading, the alarms nor other apps' notifications, so on iPhone brightness follows iOS's own Auto-Brightness (Settings > Accessibility > Display & Text Size; with it off, auto brightness stays put), and the next alarm and notification icons are not shown. As on Android, the iPhone clock follows the phone's tilt even with rotation lock on.
 
