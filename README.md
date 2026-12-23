@@ -48,7 +48,7 @@ Updates keep the grants; uninstalling removes them. Neither permission gives net
 
 ## Notification icons (Android)
 
-"Show notifications" mirrors the status bar's notification icons in the line with the date: one per app, newest first, at most five, and only notifications that alerted (silent and minimized ones stay off the status bar too). Turning it on opens Android's notification access page; the icons appear once access is given. The listener is bound only while the clock is on screen with the setting on, and reads only each notification's app and small icon. Loading another app's icon needs that app to be visible to this one, which the manifest's `<queries>` entry gives for every app with a launcher icon; notifications from apps without one (some system services) are skipped.
+"Show notifications" mirrors the status bar's notification icons in the line with the date: one per app, newest first, at most five, and only notifications that alerted (silent and minimized ones stay off the status bar too), leaving out media players, which show in quick settings instead. Turning it on opens Android's notification access page; the icons appear once access is given. The listener is bound only while the clock is on screen with the setting on, and reads only each notification's app and small icon. Loading another app's icon needs that app to be visible to this one, which the manifest's `<queries>` entry gives for every app with a launcher icon; notifications from apps without one (some system services) are skipped.
 
 ## Develop for iPhone
 
