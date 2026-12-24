@@ -1,6 +1,6 @@
 It's HUGE!
 Big Black Clock turns your phone into a basic bedside or desk clock: huge seven-segment digits, the date, your next alarm, the battery, one small settings panel... and nothing else.
 
-Pick any clock and background color. Brightness follows the room through the phone's light sensor, or set it yourself, down past the screen's dimmest setting. The clock turns with the phone, even with auto-rotate off, and keeps the screen awake while it is open.
+Pick any color for the digits, always on black. Brightness follows the room through the phone's light sensor, or set it yourself, down past the screen's dimmest setting. The clock turns with the phone, even with auto-rotate off, and keeps the screen awake while it is open.
 
 No ads, no subscriptions, no accounts, no internet access, and no data collected. Free and open source at https://github.com/iambaney/big-black-clock

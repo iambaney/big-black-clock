@@ -93,7 +93,7 @@ class _ClockAppState extends State<ClockApp> {
               behavior: HitTestBehavior.opaque,
               onTap: _togglePanel,
               child: ColoredBox(
-                color: s.backgroundColor.toColor(),
+                color: const Color(0xFF000000),
                 child: SafeArea(
                   minimum: EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical),
                   child: Align(

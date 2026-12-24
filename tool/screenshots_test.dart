@@ -249,7 +249,7 @@ void main() {
 
       testWidgets('5 colors', (tester) async {
         await shoot(tester, phone, '5', landscape: false, now: monday, alarm: tuesday,
-            settings: Settings(use24h: true, clockColor: _hsv(190, 0.85, 1), backgroundColor: _hsv(225, 0.7, 0.16)),
+            settings: Settings(use24h: true, clockColor: _hsv(190, 0.85, 1)),
             interact: () async {
           await openPanel(tester);
           await tester.tap(find.text('Clock color'));

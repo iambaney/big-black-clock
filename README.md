@@ -2,7 +2,7 @@
 
 # Big Black Clock
 
-A huge, quiet desk and nightstand clock for Android and iPhone. Seven-segment digits in your own colors, brightness that follows the room, and the date, next alarm and battery under (or over) the time, with the notification icons too on Android. One small settings panel; no ads, no accounts and no internet access.
+A huge, quiet desk and nightstand clock for Android and iPhone. Seven-segment digits in any color on black, brightness that follows the room, and the date, next alarm and battery under (or over) the time, with the notification icons too on Android. One small settings panel; no ads, no accounts and no internet access.
 
 Built with Flutter and no packages beyond the SDK. Everything platform-specific (light sensor, brightness, next alarm, battery, notification icons, tilt, settings storage, opening links) is behind a platform channel: two Kotlin files (the bridge and the notification listener) and one Swift file. iOS gives apps neither a light reading, the alarms nor other apps' notifications, so on iPhone brightness follows iOS's own Auto-Brightness (Settings > Accessibility > Display & Text Size; with it off, auto brightness stays put), and the next alarm and notification icons are not shown. As on Android, the iPhone clock follows the phone's tilt even with rotation lock on.
 
@@ -48,7 +48,7 @@ Updates keep the grants; uninstalling removes them. Neither permission gives net
 
 ## Notification icons (Android)
 
-"Show notifications" mirrors the status bar's notification icons in the line with the date: one per app, newest first, at most five, and only notifications that alerted (silent and minimized ones stay off the status bar too). Turning it on opens Android's notification access page; the icons appear once access is given. The listener is bound only while the clock is on screen with the setting on, and reads only each notification's app and small icon. Loading another app's icon needs that app to be visible to this one, which the manifest's `<queries>` entry gives for every app with a launcher icon; notifications from apps without one (some system services) are skipped.
+"Show notifications" mirrors the status bar's notification icons in the line with the date: one per app, newest first, at most five, and only notifications that alerted (silent and minimized ones stay off the status bar too), leaving out media players, which show in quick settings instead. Turning it on opens Android's notification access page; the icons appear once access is given. The listener is bound only while the clock is on screen with the setting on, and reads only each notification's app and small icon. Loading another app's icon needs that app to be visible to this one, which the manifest's `<queries>` entry gives for every app with a launcher icon; notifications from apps without one (some system services) are skipped.
 
 ## Develop for iPhone
 

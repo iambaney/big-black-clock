@@ -1,5 +1,6 @@
 package zip.iambaney.bigblackclock
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
@@ -47,7 +48,8 @@ class NotificationListener : NotificationListenerService() {
      * The icons of the notifications that alerted (made a sound or popped up),
      * one per app, newest first, at most [MAX_ICONS], as [size]-pixel PNGs.
      * Silent and minimized notifications stay off the status bar, so they are
-     * left out here too.
+     * left out here too, and so are media players, which show as the player in
+     * quick settings instead.
      */
     fun icons(size: Int): List<ByteArray> {
         val active = try {
@@ -62,6 +64,7 @@ class NotificationListener : NotificationListenerService() {
         return active.sortedByDescending { it.postTime }
             .filter {
                 it.packageName != packageName &&
+                    !it.notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) &&
                     rankings.getRanking(it.key, ranking) &&
                     ranking.importance >= NotificationManager.IMPORTANCE_DEFAULT &&
                     apps.add(it.packageName)

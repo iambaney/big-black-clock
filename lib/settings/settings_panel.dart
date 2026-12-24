@@ -28,8 +28,8 @@ class SettingsPanel extends StatefulWidget {
 }
 
 class _SettingsPanelState extends State<SettingsPanel> {
-  /// Which color row is expanded: 0 clock, 1 background, null neither.
-  int? _expanded;
+  /// The clock color row is expanded.
+  bool _colorOpen = false;
 
   /// A finger is on the position slider; the panel fades so the face shows
   /// through as it moves.
@@ -39,7 +39,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final s = c.settings;
-    final colors = panelColors(s.clockColor, s.backgroundColor);
+    final colors = panelColors(s.clockColor);
     final fg = colors.fg, bg = colors.bg;
     final set = c.update;
 
@@ -55,8 +55,8 @@ class _SettingsPanelState extends State<SettingsPanel> {
     Widget toggle(String label, bool value, ValueChanged<bool> onChanged) =>
         row(label, Toggle(value: value, fg: fg, bg: bg), onTap: () => onChanged(!value));
 
-    Widget color(String label, int index, HSVColor value, ValueChanged<HSVColor> onChanged) {
-      final open = _expanded == index;
+    Widget color(String label, HSVColor value, ValueChanged<HSVColor> onChanged) {
+      final open = _colorOpen;
       return Column(children: [
         row(
           label,
@@ -73,7 +73,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
               ),
             ),
           ]),
-          onTap: () => setState(() => _expanded = open ? null : index),
+          onTap: () => setState(() => _colorOpen = !open),
         ),
         if (open) HsvEditor(color: value, onChanged: onChanged, ring: fg),
       ]);
@@ -132,8 +132,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
     final small = TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 13);
 
     final colorRows = [
-      color('Clock color', 0, s.clockColor, (v) => set(s.copyWith(clockColor: v))),
-      color('Background color', 1, s.backgroundColor, (v) => set(s.copyWith(backgroundColor: v))),
+      color('Clock color', s.clockColor, (v) => set(s.copyWith(clockColor: v))),
       brightness,
       // In landscape the face fills the screen, leaving no room to move it.
       if (portrait) position,
